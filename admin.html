@@ -249,6 +249,47 @@ table.clients tr:hover td{background:rgba(255,255,255,.03)}
   text-decoration:none;white-space:nowrap;transition:filter .2s,transform .2s}
 .btn-wa:hover{filter:brightness(1.1);transform:translateY(-1px)}
 
+/* ── CAMPAIGNS VIEW ── */
+.camp-section{margin-bottom:28px}
+.camp-header{display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.camp-title{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.camp-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;
+  border-radius:6px;font-size:11px;font-weight:700}
+.cb-danger{background:var(--ddim);color:var(--danger);border:1px solid var(--dborder)}
+.cb-warn{background:rgba(255,159,67,.13);color:var(--warn);border:1px solid rgba(255,159,67,.3)}
+.cb-pro{background:var(--pdim);color:var(--pro);border:1px solid var(--pborder)}
+.cb-elite{background:var(--edim);color:var(--elite);border:1px solid var(--eborder)}
+.cb-ok{background:rgba(0,255,136,.1);color:var(--rookie);border:1px solid rgba(0,255,136,.2)}
+.camp-user-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.03);
+  border:1px solid var(--border);margin-bottom:8px;transition:border-color .2s}
+.camp-user-row:hover{border-color:var(--border2)}
+.camp-email{font-size:13px;font-weight:600;flex:1;min-width:140px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.camp-meta{font-size:11px;color:var(--muted2);white-space:nowrap}
+.camp-actions{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap}
+.btn-mail{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;
+  border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:none;
+  background:rgba(77,159,255,.15);color:var(--pro);border:1px solid var(--pborder);
+  text-decoration:none;white-space:nowrap;transition:all .2s}
+.btn-mail:hover{background:var(--pro);color:#fff}
+.camp-send-all{display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+  padding:14px 18px;border-radius:12px;background:rgba(255,255,255,.03);
+  border:1px solid var(--border2);margin-bottom:20px}
+.camp-promo-box{padding:20px;border-radius:14px;margin-bottom:14px}
+.camp-promo-rookie{background:rgba(77,159,255,.06);border:1px solid var(--pborder)}
+.camp-promo-pro{background:rgba(255,215,0,.06);border:1px solid var(--eborder)}
+.camp-empty{text-align:center;padding:32px;color:var(--muted);font-size:13px}
+.camp-log-item{display:flex;align-items:center;gap:10px;padding:10px 14px;
+  border-radius:9px;background:rgba(255,255,255,.03);border:1px solid var(--border);
+  margin-bottom:7px;font-size:12px}
+.camp-log-time{color:var(--muted);font-family:var(--mono);flex-shrink:0;font-size:11px}
+.camp-log-msg{flex:1;color:var(--muted2)}
+.camp-day8-banner{padding:16px 20px;border-radius:14px;margin-bottom:22px;
+  background:linear-gradient(135deg,rgba(255,215,0,.1),rgba(255,215,0,.04));
+  border:1px solid var(--eborder);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+
 @media(max-width:720px){
   .grid2{grid-template-columns:1fr}
   .form-row{grid-template-columns:1fr}
@@ -307,8 +348,9 @@ table.clients tr:hover td{background:rgba(255,255,255,.03)}
   <div class="main z1">
     <!-- ADMIN TABS -->
     <div class="admin-tabs au">
-      <button type="button" class="admin-tab on" id="tab-picks-btn" onclick="window.switchAdminTab('picks')">📊 Pronósticos</button>
-      <button type="button" class="admin-tab" id="tab-clients-btn" onclick="window.switchAdminTab('clients')">👥 Clientes</button>
+      <button type="button" class="admin-tab on" id="tab-picks-btn"   onclick="window.switchAdminTab('picks')">📊 Pronósticos</button>
+      <button type="button" class="admin-tab"    id="tab-clients-btn" onclick="window.switchAdminTab('clients')">👥 Clientes</button>
+      <button type="button" class="admin-tab"    id="tab-camp-btn"    onclick="window.switchAdminTab('campaigns')">📢 Campañas <span id="camp-alert-dot" style="display:none;width:8px;height:8px;border-radius:50%;background:var(--danger);display:inline-block;margin-left:4px;vertical-align:middle"></span></button>
     </div>
 
     <!-- ══ VISTA PRONÓSTICOS ══ -->
@@ -489,6 +531,150 @@ table.clients tr:hover td{background:rgba(255,255,255,.03)}
       </div>
     </div> <!-- /view-clients -->
 
+    <!-- ══ VISTA CAMPAÑAS ══ -->
+    <div id="view-campaigns" style="display:none">
+
+      <!-- BANNER DÍA 8 -->
+      <div class="camp-day8-banner au" id="day8-banner" style="display:none">
+        <div style="font-size:28px">📅</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:800;margin-bottom:3px">
+            ¡Hoy es día 8! Campaña de marketing disponible
+          </div>
+          <div style="font-size:12px;color:var(--muted2)">
+            Envía la promoción mensual: Rookie → Pro por $9.99 · Pro → Elite por $25.99
+          </div>
+        </div>
+        <button type="button" class="btn btn-e btn-sm" onclick="window.scrollToMarketing()">
+          Ver campaña ↓
+        </button>
+      </div>
+
+      <!-- ── SECCIÓN 1: RENOVACIONES ── -->
+      <div class="card camp-section au" style="padding:24px;border-radius:18px;margin-bottom:22px">
+        <div class="camp-header">
+          <div class="camp-title">
+            🔔 Recordatorios de Renovación
+            <span class="camp-badge cb-warn" id="renew-count">0 usuarios</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-ghost btn-xs" onclick="window.loadCampaigns()">🔄 Actualizar</button>
+            <button type="button" class="btn-wa btn-xs" id="btn-send-all-renew"
+              onclick="window.sendAllRenewals()" style="display:none">
+              📲 Enviar WA a todos
+            </button>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--muted2);margin-bottom:16px;line-height:1.6;
+          padding:10px 14px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid var(--border)">
+          ⏰ Se muestran automáticamente los usuarios cuya suscripción <strong style="color:var(--warn)">vence en 2 días o menos</strong>.
+          Cada botón abre WhatsApp o el correo con el mensaje prellenado.
+        </div>
+        <div id="renewals-list">
+          <div class="camp-empty">Cargando...</div>
+        </div>
+      </div>
+
+      <!-- ── SECCIÓN 2: CAMPAÑA MARKETING DÍA 8 ── -->
+      <div id="marketing-section">
+        <div class="card au" style="padding:24px;border-radius:18px;margin-bottom:22px" id="marketing-anchor">
+          <div class="camp-header">
+            <div class="camp-title">
+              📣 Campaña de Marketing — Día 8 de cada mes
+              <span class="camp-badge cb-elite" id="mkt-day-badge"></span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="window.loadCampaigns()">🔄</button>
+          </div>
+
+          <!-- PROMO ROOKIE → PRO -->
+          <div class="camp-promo-box camp-promo-rookie">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+              <div>
+                <div style="font-size:14px;font-weight:800;margin-bottom:3px">
+                  🌱 → ⚡ Rookie a Pro — Promo del mes
+                </div>
+                <div style="font-size:12px;color:var(--muted2)">
+                  Precio normal $12.99 · <strong style="color:var(--pro)">Precio promocional: $9.99 este mes</strong>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn-wa btn-xs" id="btn-wa-rookie-all"
+                  onclick="window.sendMarketingBatch('rookie','wa')">
+                  📲 WA a todos los Rookie
+                </button>
+                <button type="button" class="btn-mail btn-xs"
+                  onclick="window.sendMarketingBatch('rookie','mail')">
+                  ✉️ Email a todos
+                </button>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:10px">
+              Vista previa del mensaje:
+            </div>
+            <div style="padding:10px 14px;border-radius:9px;background:rgba(255,255,255,.05);
+              font-size:12px;color:var(--muted2);line-height:1.7;font-style:italic">
+              "¡Hola! 👋 Este mes tenemos una oferta especial para ti en BankrollPro.
+              Pasa al plan Pro y recibe 6 pronósticos diarios + Calculadora de Stake por solo
+              <strong style="color:var(--pro)">$9.99</strong> (precio normal $12.99).
+              Solo por este mes. ¿Te interesa? Responde aquí y te activamos. 🎯"
+            </div>
+            <div style="margin-top:14px;font-size:12px;color:var(--muted)">
+              <span class="camp-badge cb-pro" id="rookie-count-badge">— usuarios Rookie</span>
+            </div>
+          </div>
+
+          <!-- PROMO PRO → ELITE -->
+          <div class="camp-promo-box camp-promo-pro">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+              <div>
+                <div style="font-size:14px;font-weight:800;margin-bottom:3px">
+                  ⚡ → 👑 Pro a Elite — Promo del mes
+                </div>
+                <div style="font-size:12px;color:var(--muted2)">
+                  Precio normal $29.99 · <strong style="color:var(--elite)">Precio promocional: $25.99 este mes</strong>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn-wa btn-xs" id="btn-wa-pro-all"
+                  onclick="window.sendMarketingBatch('pro','wa')">
+                  📲 WA a todos los Pro
+                </button>
+                <button type="button" class="btn-mail btn-xs"
+                  onclick="window.sendMarketingBatch('pro','mail')">
+                  ✉️ Email a todos
+                </button>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:10px">
+              Vista previa del mensaje:
+            </div>
+            <div style="padding:10px 14px;border-radius:9px;background:rgba(255,255,255,.05);
+              font-size:12px;color:var(--muted2);line-height:1.7;font-style:italic">
+              "¡Hola! 👑 Este mes tienes la oportunidad de pasar al plan Elite y desbloquear
+              los 12 pronósticos completos + Smart Parlays + Clínica 1 a 1 por solo
+              <strong style="color:var(--elite)">$25.99</strong> (precio normal $29.99).
+              Oferta válida solo este mes. ¿Lo activamos? 🚀"
+            </div>
+            <div style="margin-top:14px;font-size:12px;color:var(--muted)">
+              <span class="camp-badge cb-elite" id="pro-count-badge">— usuarios Pro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN 3: HISTORIAL ── -->
+        <div class="card au" style="padding:24px;border-radius:18px">
+          <div class="camp-header">
+            <div class="camp-title">📋 Historial de Campañas Enviadas</div>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="window.clearCampaignLog()">🗑 Limpiar</button>
+          </div>
+          <div id="camp-log-list">
+            <div class="camp-empty">Sin campañas registradas aún.</div>
+          </div>
+        </div>
+      </div>
+
+    </div> <!-- /view-campaigns -->
+
   </div>
 </div>
 
@@ -584,6 +770,11 @@ onAuthStateChanged(auth, async user => {
     document.getElementById('app').style.display = 'block';
     document.getElementById('nav-email').textContent = user.email;
     loadPicks();
+    // Cargar usuarios en background y verificar alertas de campañas
+    getDocs(collection(db, 'users')).then(snap => {
+      allUsersCache = snap.docs.map(d => ({uid:d.id, ...d.data()}));
+      checkCampaignAlerts();
+    }).catch(() => {});
   } else {
     showLoginForm();
     document.getElementById('app').style.display = 'none';
@@ -762,12 +953,15 @@ async function deletePick(id) {
 
 /* ════════════ ADMIN TABS ════════════ */
 function switchAdminTab(tab) {
-  const isPicks = tab === 'picks';
-  document.getElementById('view-picks').style.display   = isPicks ? 'block' : 'none';
-  document.getElementById('view-clients').style.display = isPicks ? 'none'  : 'block';
-  document.getElementById('tab-picks-btn').classList.toggle('on', isPicks);
-  document.getElementById('tab-clients-btn').classList.toggle('on', !isPicks);
-  if (!isPicks) loadClients();
+  const views = ['picks','clients','campaigns'];
+  views.forEach(v => {
+    document.getElementById('view-' + v).style.display = v === tab ? 'block' : 'none';
+  });
+  document.getElementById('tab-picks-btn').classList.toggle('on',   tab === 'picks');
+  document.getElementById('tab-clients-btn').classList.toggle('on', tab === 'clients');
+  document.getElementById('tab-camp-btn').classList.toggle('on',    tab === 'campaigns');
+  if (tab === 'clients')   loadClients();
+  if (tab === 'campaigns') loadCampaigns();
 }
 
 /* ════════════ HELPERS DE FECHA Y VENCIMIENTO ════════════ */
@@ -1065,20 +1259,332 @@ async function savePhone(uid) {
   }
 }
 
+/* ══════════════════════════════════════════════════════════
+   📢 SISTEMA DE CAMPAÑAS
+   ══════════════════════════════════════════════════════════ */
+
+const PROMO_PRO_PRICE   = '$9.99';   // precio promo Rookie → Pro (mes actual)
+const PROMO_ELITE_PRICE = '$25.99';  // precio promo Pro → Elite (mes actual)
+const CAMP_LOG_KEY      = 'bkpro_admin_camp_log'; // localStorage key para historial
+
+/* ─── Detectar si hoy es día 8 ─── */
+function isDay8() { return new Date().getDate() === 8; }
+
+/* ─── Cargar todos los datos de campañas ─── */
+async function loadCampaigns() {
+  // Mostrar/ocultar banner día 8
+  const d8Banner = document.getElementById('day8-banner');
+  if (d8Banner) d8Banner.style.display = isDay8() ? 'flex' : 'none';
+
+  // Badge del día en marketing
+  const dayBadge = document.getElementById('mkt-day-badge');
+  const today    = new Date();
+  if (dayBadge) {
+    dayBadge.textContent = isDay8()
+      ? '✅ HOY es día 8 — Enviar ahora'
+      : `📅 Próxima campaña: día 8 (faltan ${8 - today.getDate() > 0 ? 8 - today.getDate() : 30 + 8 - today.getDate()} días)`;
+  }
+
+  // Asegurarse de tener usuarios en caché
+  if (!allUsersCache.length) {
+    try {
+      const snap = await getDocs(collection(db, 'users'));
+      allUsersCache = snap.docs.map(d => ({uid:d.id, ...d.data()}));
+    } catch(e) {
+      console.warn('[Campaigns] Error cargando usuarios:', e.message);
+    }
+  }
+
+  renderRenewals();
+  renderMarketingCounts();
+  renderCampaignLog();
+
+  // Mostrar punto rojo en tab si hay urgencias
+  const expiring = allUsersCache.filter(u => {
+    const d = daysUntil(tsToMs(u.planExpiresAt));
+    return d !== null && d >= 0 && d <= 2 && u.plan && u.plan !== 'rookie';
+  });
+  const dot = document.getElementById('camp-alert-dot');
+  if (dot) dot.style.display = expiring.length > 0 ? 'inline-block' : 'none';
+}
+
+/* ─── Renderizar lista de renovaciones ─── */
+function renderRenewals() {
+  const list = document.getElementById('renewals-list');
+  const badge = document.getElementById('renew-count');
+  const btnAll = document.getElementById('btn-send-all-renew');
+
+  // Usuarios que vencen en 0-2 días
+  const expiring = allUsersCache.filter(u => {
+    if (!u.plan || u.plan === 'rookie') return false;
+    const d = daysUntil(tsToMs(u.planExpiresAt));
+    return d !== null && d >= 0 && d <= 2;
+  }).sort((a,b) => tsToMs(a.planExpiresAt) - tsToMs(b.planExpiresAt));
+
+  if (badge) badge.textContent = `${expiring.length} usuario${expiring.length !== 1 ? 's' : ''}`;
+  if (btnAll) btnAll.style.display = expiring.length > 0 ? 'inline-flex' : 'none';
+
+  if (!expiring.length) {
+    list.innerHTML = `<div class="camp-empty">✅ Sin renovaciones urgentes. Todos los planes están vigentes.</div>`;
+    return;
+  }
+
+  list.innerHTML = expiring.map(u => {
+    const days    = daysUntil(tsToMs(u.planExpiresAt));
+    const planLbl = u.plan === 'elite' ? '👑 Elite' : '⚡ Pro';
+    const planPrc = u.plan === 'elite' ? '$29.99' : '$12.99';
+    const urgency = days === 0 ? '🔴 Vence HOY' : days === 1 ? '🟠 Vence mañana' : '🟡 Vence en 2 días';
+    const waMsg   = buildRenewalMsg(u, days);
+    const mailMsg = buildRenewalMailMsg(u, days);
+    const hasPhone = u.phone && u.phone.trim();
+
+    return `<div class="camp-user-row">
+      <div>
+        <div class="camp-email" title="${u.email}">${u.email}</div>
+        <div class="camp-meta">${planLbl} · ${urgency} · ${planPrc}/mes</div>
+      </div>
+      <div class="camp-actions">
+        ${hasPhone
+          ? `<a class="btn-wa" href="https://wa.me/${u.phone.replace(/\D/g,'')}?text=${waMsg}"
+               target="_blank" rel="noopener" onclick="window.logCampaign('renewal_wa','${u.email}')">
+               📲 WA
+             </a>`
+          : `<span style="font-size:11px;color:var(--muted)">Sin WA</span>`}
+        <a class="btn-mail" href="mailto:${u.email}?subject=${encodeURIComponent('Renueva tu plan BankrollPro')}&body=${mailMsg}"
+          onclick="window.logCampaign('renewal_mail','${u.email}')">
+          ✉️ Email
+        </a>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── Enviar WA a todos los que vencen ─── */
+function sendAllRenewals() {
+  const expiring = allUsersCache.filter(u => {
+    if (!u.plan || u.plan === 'rookie') return false;
+    const d = daysUntil(tsToMs(u.planExpiresAt));
+    return d !== null && d >= 0 && d <= 2 && u.phone;
+  });
+  if (!expiring.length) { showToast('Sin usuarios con teléfono por vencer.', 'warn'); return; }
+  let i = 0;
+  function openNext() {
+    if (i >= expiring.length) {
+      showToast(`✅ Se abrieron ${expiring.length} chats de WhatsApp.`, 'ok');
+      return;
+    }
+    const u = expiring[i++];
+    const days = daysUntil(tsToMs(u.planExpiresAt));
+    window.open(`https://wa.me/${u.phone.replace(/\D/g,'')}?text=${buildRenewalMsg(u,days)}`, '_blank');
+    logCampaign('renewal_wa_bulk', u.email);
+    setTimeout(openNext, 1200); // abrir uno por uno con delay
+  }
+  openNext();
+}
+
+/* ─── Mensajes de renovación ─── */
+function buildRenewalMsg(u, days) {
+  const planLbl  = u.plan === 'elite' ? 'Elite' : 'Pro';
+  const price    = u.plan === 'elite' ? '$29.99' : '$12.99';
+  const urgTxt   = days === 0 ? 'vence HOY' : days === 1 ? 'vence mañana' : 'vence en 2 días';
+  return encodeURIComponent(
+    `¡Hola! 👋 Te escribimos desde BankrollPro.\n\n` +
+    `Tu suscripción al plan *${planLbl}* ${urgTxt}.\n\n` +
+    `Para seguir recibiendo tus pronósticos sin interrupción, renueva ahora por ${price}/mes.\n\n` +
+    `¿Lo renovamos? Responde aquí y te lo activamos de inmediato. 🎯\n\n` +
+    `Correo: ${u.email}`
+  );
+}
+
+function buildRenewalMailMsg(u, days) {
+  const planLbl = u.plan === 'elite' ? 'Elite' : 'Pro';
+  const price   = u.plan === 'elite' ? '$29.99' : '$12.99';
+  const urgTxt  = days === 0 ? 'vence HOY' : days === 1 ? 'vence mañana' : 'vence en 2 días';
+  return encodeURIComponent(
+    `Hola!\n\nTu suscripción al plan ${planLbl} en BankrollPro ${urgTxt}.\n\n` +
+    `Para renovar y seguir recibiendo tus pronósticos diarios, el costo es ${price}/mes.\n\n` +
+    `Contáctanos por WhatsApp: https://wa.me/593995322281\n\n` +
+    `Saludos,\nEquipo BankrollPro - JC Tech Partners`
+  );
+}
+
+/* ─── Contadores de marketing ─── */
+function renderMarketingCounts() {
+  const rookies = allUsersCache.filter(u => !u.plan || u.plan === 'rookie');
+  const pros    = allUsersCache.filter(u => u.plan === 'pro');
+  const rb = document.getElementById('rookie-count-badge');
+  const pb = document.getElementById('pro-count-badge');
+  if (rb) rb.textContent = `${rookies.length} usuarios Rookie`;
+  if (pb) pb.textContent = `${pros.length} usuarios Pro`;
+}
+
+/* ─── Envío de marketing por lote ─── */
+function sendMarketingBatch(fromPlan, channel) {
+  const targets = allUsersCache.filter(u =>
+    fromPlan === 'rookie' ? (!u.plan || u.plan === 'rookie') : u.plan === fromPlan
+  );
+  if (!targets.length) { showToast('Sin usuarios en este segmento.', 'warn'); return; }
+
+  if (channel === 'wa') {
+    const withPhone = targets.filter(u => u.phone);
+    if (!withPhone.length) {
+      showToast('Ningún usuario de este segmento tiene teléfono registrado.', 'warn');
+      return;
+    }
+    if (!confirm(`¿Enviar mensaje de WhatsApp a ${withPhone.length} usuarios (${fromPlan === 'rookie' ? 'Rookie→Pro' : 'Pro→Elite'})?\n\nSe abrirá un chat por cada usuario.`)) return;
+    let i = 0;
+    function openNext() {
+      if (i >= withPhone.length) {
+        showToast(`✅ Campaña enviada a ${withPhone.length} usuarios por WA.`, 'ok');
+        logCampaign(`marketing_wa_${fromPlan}`, `${withPhone.length} usuarios`);
+        renderCampaignLog();
+        return;
+      }
+      const u = withPhone[i++];
+      window.open(`https://wa.me/${u.phone.replace(/\D/g,'')}?text=${buildMarketingMsg(u, fromPlan)}`, '_blank');
+      setTimeout(openNext, 1200);
+    }
+    openNext();
+
+  } else {
+    // Email: abrir mailto con BCC (limitado a ~10 por restricciones del cliente de correo)
+    const chunk = targets.slice(0, 10);
+    const bcc   = chunk.map(u => u.email).join(',');
+    const subj  = encodeURIComponent(fromPlan === 'rookie'
+      ? '🎯 Oferta especial este mes: Plan Pro por $9.99 — BankrollPro'
+      : '👑 Oferta exclusiva: Plan Elite por $25.99 este mes — BankrollPro');
+    const body  = buildMarketingMailBody(fromPlan);
+    window.open(`mailto:?bcc=${bcc}&subject=${subj}&body=${body}`, '_blank');
+    logCampaign(`marketing_mail_${fromPlan}`, `${chunk.length} emails (primer lote)`);
+    renderCampaignLog();
+    if (targets.length > 10) {
+      showToast(`⚠️ Primer lote de 10 emails abierto. Tienes ${targets.length} usuarios en total.`, 'warn');
+    } else {
+      showToast(`✅ Email de campaña preparado para ${chunk.length} usuarios.`, 'ok');
+    }
+  }
+}
+
+function buildMarketingMsg(u, fromPlan) {
+  const isRookieToPro = fromPlan === 'rookie';
+  const targetPlan    = isRookieToPro ? 'Pro' : 'Elite';
+  const promoPrice    = isRookieToPro ? PROMO_PRO_PRICE : PROMO_ELITE_PRICE;
+  const normalPrice   = isRookieToPro ? '$12.99' : '$29.99';
+  const benefit       = isRookieToPro
+    ? '6 pronósticos diarios + Calculadora de Stake + Gráficas P&L'
+    : '12 pronósticos completos + Smart Parlays + Clínica 1 a 1 personalizada';
+  return encodeURIComponent(
+    `¡Hola! 👋 Este mes tenemos una oferta especial para ti en BankrollPro.\n\n` +
+    `🎯 Pasa al plan *${targetPlan}* y recibe:\n${benefit}\n\n` +
+    `Por solo *${promoPrice}* este mes (precio normal ${normalPrice}).\n\n` +
+    `Oferta válida solo en ${new Date().toLocaleString('es', {month:'long'})}. ` +
+    `¿Te interesa? Responde aquí y te lo activamos ahora. 🚀`
+  );
+}
+
+function buildMarketingMailBody(fromPlan) {
+  const isRookieToPro = fromPlan === 'rookie';
+  const targetPlan    = isRookieToPro ? 'Pro' : 'Elite';
+  const promoPrice    = isRookieToPro ? PROMO_PRO_PRICE : PROMO_ELITE_PRICE;
+  const normalPrice   = isRookieToPro ? '$12.99' : '$29.99';
+  return encodeURIComponent(
+    `Hola!\n\n` +
+    `Este mes tenemos una promoción especial para ti en BankrollPro.\n\n` +
+    `Pasa al plan ${targetPlan} por solo ${promoPrice} (precio normal ${normalPrice}) ` +
+    `durante ${new Date().toLocaleString('es', {month:'long', year:'numeric'})}.\n\n` +
+    `Para activarlo, contáctanos por WhatsApp: https://wa.me/593995322281\n\n` +
+    `Saludos,\nEquipo BankrollPro - JC Tech Partners`
+  );
+}
+
+/* ─── Historial de campañas (localStorage) ─── */
+function logCampaign(type, target) {
+  try {
+    const logs = JSON.parse(localStorage.getItem(CAMP_LOG_KEY) || '[]');
+    logs.unshift({
+      type,
+      target,
+      date: new Date().toLocaleString('es-EC', {
+        day:'2-digit', month:'short', year:'numeric',
+        hour:'2-digit', minute:'2-digit'
+      })
+    });
+    localStorage.setItem(CAMP_LOG_KEY, JSON.stringify(logs.slice(0,50)));
+  } catch(e) {}
+}
+
+function renderCampaignLog() {
+  const el = document.getElementById('camp-log-list');
+  if (!el) return;
+  try {
+    const logs = JSON.parse(localStorage.getItem(CAMP_LOG_KEY) || '[]');
+    if (!logs.length) { el.innerHTML = '<div class="camp-empty">Sin campañas registradas aún.</div>'; return; }
+    const TYPE_LABELS = {
+      renewal_wa:          '📲 Renovación WA',
+      renewal_mail:        '✉️ Renovación Email',
+      renewal_wa_bulk:     '📲 Renovación WA (masivo)',
+      marketing_wa_rookie: '📲 Marketing WA Rookie→Pro',
+      marketing_wa_pro:    '📲 Marketing WA Pro→Elite',
+      marketing_mail_rookie:'✉️ Marketing Email Rookie→Pro',
+      marketing_mail_pro:  '✉️ Marketing Email Pro→Elite',
+    };
+    el.innerHTML = logs.map(l => `
+      <div class="camp-log-item">
+        <span class="camp-log-time">${l.date}</span>
+        <span class="camp-log-msg">${TYPE_LABELS[l.type] || l.type} — ${l.target}</span>
+      </div>`).join('');
+  } catch(e) { el.innerHTML = '<div class="camp-empty">Error al cargar historial.</div>'; }
+}
+
+function clearCampaignLog() {
+  if (!confirm('¿Borrar el historial de campañas?')) return;
+  localStorage.removeItem(CAMP_LOG_KEY);
+  renderCampaignLog();
+}
+
+function scrollToMarketing() {
+  const el = document.getElementById('marketing-anchor');
+  if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ─── Auto-check al cargar el panel: alertar si hay urgencias ─── */
+function checkCampaignAlerts() {
+  if (!allUsersCache.length) return;
+  const expiring = allUsersCache.filter(u => {
+    if (!u.plan || u.plan === 'rookie') return false;
+    const d = daysUntil(tsToMs(u.planExpiresAt));
+    return d !== null && d >= 0 && d <= 2;
+  });
+  const dot = document.getElementById('camp-alert-dot');
+  if (dot && expiring.length > 0) {
+    dot.style.display = 'inline-block';
+    showToast(`⚠️ ${expiring.length} suscripción(es) vencen en 2 días o menos. Ve a Campañas.`, 'warn');
+  }
+  if (isDay8()) {
+    showToast('📅 Hoy es día 8. La campaña de marketing mensual está lista para enviar.', 'ok');
+  }
+}
+
 /* ════════════ EXPONER A WINDOW ════════════ */
-window.doLogin          = doLogin;
-window.doLogout         = doLogout;
-window.setTier          = setTier;
-window.setSport         = setSport;
-window.publishPick      = publishPick;
-window.loadPicks        = loadPicks;
-window.deletePick       = deletePick;
-window.switchAdminTab   = switchAdminTab;
-window.loadClients      = loadClients;
-window.updateClientPlan = updateClientPlan;
-window.applyFilter      = applyFilter;
-window.searchClients    = searchClients;
-window.savePhone        = savePhone;
+window.doLogin            = doLogin;
+window.doLogout           = doLogout;
+window.setTier            = setTier;
+window.setSport           = setSport;
+window.publishPick        = publishPick;
+window.loadPicks          = loadPicks;
+window.deletePick         = deletePick;
+window.switchAdminTab     = switchAdminTab;
+window.loadClients        = loadClients;
+window.updateClientPlan   = updateClientPlan;
+window.applyFilter        = applyFilter;
+window.searchClients      = searchClients;
+window.savePhone          = savePhone;
+window.loadCampaigns      = loadCampaigns;
+window.sendAllRenewals    = sendAllRenewals;
+window.sendMarketingBatch = sendMarketingBatch;
+window.clearCampaignLog   = clearCampaignLog;
+window.scrollToMarketing  = scrollToMarketing;
+window.logCampaign        = logCampaign;
 </script>
 </body>
 </html>
