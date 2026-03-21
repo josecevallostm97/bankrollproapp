@@ -866,6 +866,20 @@ html{scroll-behavior:smooth}
       <a href="#planes" class="btn btn-p" style="font-size:16px;height:54px;padding:0 36px;border-radius:14px">
         🎯 Elegir mi plan ahora
       </a>
+      <!-- BOTÓN DESCARGAR APP - visible siempre, grande y claro -->
+      <button id="btn-download-app" onclick="window.triggerInstall()"
+        style="display:flex;align-items:center;gap:10px;padding:0 28px;height:54px;
+          border-radius:14px;background:linear-gradient(135deg,rgba(0,255,136,.15),rgba(0,255,136,.05));
+          border:2px solid rgba(0,255,136,.5);color:#00ff88;font-family:inherit;
+          font-size:15px;font-weight:800;cursor:pointer;transition:all .2s;width:100%;max-width:340px;
+          justify-content:center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        ⬇️ Descargar App Gratis Aquí
+      </button>
       <p class="hero-cta-hint">Empieza <span>gratis</span> · Sin tarjeta · Cancela cuando quieras</p>
     </div>
   </div>
@@ -2779,24 +2793,106 @@ window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
 });
 
-window.installPWA = function() {
-  if (!deferredInstallPrompt) {
-    alert('Para instalar DataGoal:\n\n📱 Android: Menú ⋮ → "Añadir a pantalla de inicio"\n🍎 iPhone Safari: Compartir ↑ → "Añadir a pantalla de inicio"');
+window.triggerInstall = function() {
+  // Android con prompt nativo disponible
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(result => {
+      if (result.outcome === 'accepted') {
+        showAppInstalledMsg();
+      }
+      deferredInstallPrompt = null;
+    });
     return;
   }
-  deferredInstallPrompt.prompt();
-  deferredInstallPrompt.userChoice.then(result => {
-    const banner = document.getElementById('pwa-install-banner');
-    if (banner) banner.style.display = 'none';
-    if (result.outcome === 'accepted') {
-      ['btn-install-pwa','btn-install-pwa-dash'].forEach(id => {
-        const b = document.getElementById(id);
-        if (b) b.style.display = 'none';
-      });
-    }
-    deferredInstallPrompt = null;
-  });
+
+  // Ya está instalada
+  if (isInstalled) {
+    showAppInstalledMsg();
+    return;
+  }
+
+  // iOS → instrucciones Safari
+  if (isIOS) {
+    showInstallModal('ios');
+    return;
+  }
+
+  // Android sin prompt (Chrome ya lo mostró antes o no aplica)
+  // Intentar con chrome://flags o mostrar instrucciones
+  showInstallModal('android');
 };
+
+function showInstallModal(device) {
+  const prev = document.getElementById('install-guide-modal');
+  if (prev) prev.remove();
+
+  const isIosDevice = device === 'ios';
+  const steps = isIosDevice
+    ? `<div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)">
+          <div style="font-size:24px">1️⃣</div><div style="font-size:14px;color:var(--text)">Abre esta página en <strong>Safari</strong> (no Chrome)</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)">
+          <div style="font-size:24px">2️⃣</div><div style="font-size:14px;color:var(--text)">Toca el ícono de <strong>Compartir ↑</strong> (abajo en la pantalla)</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)">
+          <div style="font-size:24px">3️⃣</div><div style="font-size:14px;color:var(--text)">Selecciona <strong>"Añadir a pantalla de inicio"</strong></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)">
+          <div style="font-size:24px">4️⃣</div><div style="font-size:14px;color:var(--text)">Toca <strong>"Agregar"</strong> — ¡listo!</div>
+        </div>
+      </div>`
+    : `<div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)">
+          <div style="font-size:24px">1️⃣</div><div style="font-size:14px;color:var(--text)">Toca los <strong>tres puntos ⋮</strong> arriba a la derecha</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)">
+          <div style="font-size:24px">2️⃣</div><div style="font-size:14px;color:var(--text)">Selecciona <strong>"Añadir a pantalla de inicio"</strong></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)">
+          <div style="font-size:24px">3️⃣</div><div style="font-size:14px;color:var(--text)">Toca <strong>"Añadir"</strong> — ¡listo!</div>
+        </div>
+      </div>`;
+
+  const modal = document.createElement('div');
+  modal.id = 'install-guide-modal';
+  modal.style.cssText = 'position:fixed;inset:0;z-index:30000;display:flex;align-items:flex-end;'
+    + 'justify-content:center;background:rgba(6,16,31,.85);backdrop-filter:blur(8px);padding:16px';
+  modal.innerHTML = `
+    <div style="background:#0c1d35;border:1px solid rgba(255,255,255,.15);border-radius:22px 22px 16px 16px;
+      padding:28px 22px;width:100%;max-width:480px;animation:fadeUp .3s ease both">
+      <div style="text-align:center;margin-bottom:22px">
+        <div style="font-size:36px;margin-bottom:8px">${isIosDevice ? '🍎' : '🤖'}</div>
+        <div style="font-size:18px;font-weight:800">Instalar DataGoal</div>
+        <div style="font-size:13px;color:var(--muted2);margin-top:4px">Sigue estos pasos rápidos</div>
+      </div>
+      ${steps}
+      <button onclick="document.getElementById('install-guide-modal').remove()"
+        class="btn btn-p btn-full" style="margin-top:20px;height:48px;font-size:15px">
+        ✅ Entendido
+      </button>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.onclick = e => { if (e.target === modal) modal.remove(); };
+}
+
+function showAppInstalledMsg() {
+  // Cambiar botón a "App instalada ✅"
+  const btn = document.getElementById('btn-download-app');
+  if (btn) {
+    btn.style.background = 'linear-gradient(135deg,rgba(0,255,136,.25),rgba(0,255,136,.1))';
+    btn.style.borderColor = 'rgba(0,255,136,.8)';
+    btn.innerHTML = '✅ ¡App instalada!';
+    btn.onclick = null;
+    btn.style.cursor = 'default';
+  }
+  // Banner verde
+  const ok = document.getElementById('pwa-installed-banner');
+  if (ok) { ok.style.display = 'flex'; setTimeout(() => ok.style.display = 'none', 6000); }
+}
+
+window.installPWA = function() { window.triggerInstall(); };
 </script>
 </body>
 </html>
