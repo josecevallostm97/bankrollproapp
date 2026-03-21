@@ -1447,21 +1447,8 @@ function sendMarketingBatch(fromPlan, channel) {
     openNext();
 
   } else {
-    // Email: abrir mailto con BCC (limitado a ~10 por restricciones del cliente de correo)
-    const chunk = targets.slice(0, 10);
-    const bcc   = chunk.map(u => u.email).join(',');
-    const subj  = encodeURIComponent(fromPlan === 'rookie'
-      ? '🎯 Oferta especial este mes: Plan Pro por $9.99 — BankrollPro'
-      : '👑 Oferta exclusiva: Plan Elite por $25.99 este mes — BankrollPro');
-    const body  = buildMarketingMailBody(fromPlan);
-    window.open(`mailto:?bcc=${bcc}&subject=${subj}&body=${body}`, '_blank');
-    logCampaign(`marketing_mail_${fromPlan}`, `${chunk.length} emails (primer lote)`);
-    renderCampaignLog();
-    if (targets.length > 10) {
-      showToast(`⚠️ Primer lote de 10 emails abierto. Tienes ${targets.length} usuarios en total.`, 'warn');
-    } else {
-      showToast(`✅ Email de campaña preparado para ${chunk.length} usuarios.`, 'ok');
-    }
+    // Mostrar modal de vista previa antes de abrir el cliente de correo
+    showEmailPreviewModal(fromPlan, targets);
   }
 }
 
@@ -1487,14 +1474,114 @@ function buildMarketingMailBody(fromPlan) {
   const targetPlan    = isRookieToPro ? 'Pro' : 'Elite';
   const promoPrice    = isRookieToPro ? PROMO_PRO_PRICE : PROMO_ELITE_PRICE;
   const normalPrice   = isRookieToPro ? '$12.99' : '$29.99';
-  return encodeURIComponent(
-    `Hola!\n\n` +
-    `Este mes tenemos una promoción especial para ti en BankrollPro.\n\n` +
-    `Pasa al plan ${targetPlan} por solo ${promoPrice} (precio normal ${normalPrice}) ` +
-    `durante ${new Date().toLocaleString('es', {month:'long', year:'numeric'})}.\n\n` +
-    `Para activarlo, contáctanos por WhatsApp: https://wa.me/593995322281\n\n` +
-    `Saludos,\nEquipo BankrollPro - JC Tech Partners`
-  );
+  const benefit       = isRookieToPro
+    ? '• 6 pronósticos diarios de alta probabilidad\n• Calculadora de Stake Inteligente\n• Gráficas de Rendimiento P&L\n• Stop-Loss automático'
+    : '• 12 pronósticos diarios (inventario completo)\n• Smart Parlays optimizados con IA\n• Early Bird – picks antes que nadie\n• Clínica de Bankroll 1 a 1 personalizada';
+  const mes = new Date().toLocaleString('es', {month:'long', year:'numeric'});
+  return `Hola!\n\nEste mes en BankrollPro tenemos una oferta especial para ti.\n\n` +
+    `━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+    `🎯 PASA AL PLAN ${targetPlan.toUpperCase()} POR SOLO ${promoPrice}\n` +
+    `   (precio normal ${normalPrice}/mes)\n` +
+    `━━━━━━━━━━━━━━━━━━━━━━━━\n\n` +
+    `Con el plan ${targetPlan} obtienes:\n${benefit}\n\n` +
+    `Esta oferta es válida solo durante ${mes}.\n\n` +
+    `Para activarla, contáctanos directamente:\n` +
+    `📱 WhatsApp: https://wa.me/593995322281\n` +
+    `   Escríbenos "Quiero activar el plan ${targetPlan} con la promo"\n\n` +
+    `Saludos,\nEquipo BankrollPro\nJC Tech Partners`;
+}
+
+/* ─── Modal preview de email ─── */
+function showEmailPreviewModal(fromPlan, targets) {
+  const isRookieToPro = fromPlan === 'rookie';
+  const targetPlan    = isRookieToPro ? 'Pro' : 'Elite';
+  const promoPrice    = isRookieToPro ? PROMO_PRO_PRICE : PROMO_ELITE_PRICE;
+  const subjectTxt    = isRookieToPro
+    ? `🎯 Oferta especial este mes: Plan Pro por ${PROMO_PRO_PRICE} — BankrollPro`
+    : `👑 Oferta exclusiva: Plan Elite por ${PROMO_ELITE_PRICE} este mes — BankrollPro`;
+  const bodyTxt       = buildMarketingMailBody(fromPlan);
+  const chunk         = targets.slice(0, 10);
+  const bcc           = chunk.map(u => u.email).join(', ');
+  const bccMailto     = chunk.map(u => u.email).join(',');
+
+  const prev = document.getElementById('email-preview-modal');
+  if (prev) prev.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'email-preview-modal';
+  modal.style.cssText = 'position:fixed;inset:0;z-index:30000;display:flex;align-items:center;'
+    + 'justify-content:center;padding:20px;background:rgba(6,16,31,.92);backdrop-filter:blur(10px);overflow-y:auto';
+
+  modal.innerHTML = `
+    <div style="background:#0c1d35;border:1px solid rgba(255,255,255,.15);border-radius:20px;
+      padding:28px;max-width:600px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.7);
+      animation:fadeUp .3s ease both;max-height:90vh;overflow-y:auto">
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px">
+        <div style="font-size:17px;font-weight:800">✉️ Vista previa del email</div>
+        <button type="button" onclick="document.getElementById('email-preview-modal').remove()"
+          style="background:transparent;border:1px solid rgba(255,255,255,.14);border-radius:8px;
+          color:var(--muted2);padding:6px 12px;cursor:pointer;font-size:13px">✕ Cerrar</button>
+      </div>
+
+      <!-- INFO IMPORTANTE -->
+      <div style="padding:12px 16px;border-radius:10px;background:var(--pdim);border:1px solid var(--pborder);
+        font-size:12px;color:var(--muted2);margin-bottom:18px;line-height:1.7">
+        ℹ️ <strong style="color:var(--pro)">¿Desde qué correo se envía?</strong><br>
+        El email se abrirá en <strong style="color:var(--text)">tu cliente de correo instalado</strong>
+        (Gmail, Outlook, etc.) ya con los destinatarios y el mensaje listos.
+        El remitente será <strong style="color:var(--text)">tu cuenta de correo configurada</strong>
+        en ese cliente. Solo tienes que dar clic en Enviar.
+        ${targets.length > 10
+          ? `<br><br>⚠️ <strong style="color:var(--warn)">Tienes ${targets.length} usuarios pero el primer lote es de 10.</strong>
+             Repite el proceso para los siguientes grupos.`
+          : ''}
+      </div>
+
+      <!-- DESTINATARIOS -->
+      <div style="margin-bottom:14px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+          color:var(--muted);margin-bottom:6px">Para (BCC — ${chunk.length} destinatarios)</div>
+        <div style="padding:10px 14px;border-radius:9px;background:rgba(255,255,255,.04);
+          border:1px solid var(--border);font-size:12px;color:var(--muted2);
+          font-family:var(--mono);line-height:1.8;word-break:break-all">${bcc}</div>
+      </div>
+
+      <!-- ASUNTO -->
+      <div style="margin-bottom:14px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+          color:var(--muted);margin-bottom:6px">Asunto</div>
+        <div style="padding:10px 14px;border-radius:9px;background:rgba(255,255,255,.04);
+          border:1px solid var(--border);font-size:13px;font-weight:600">${subjectTxt}</div>
+      </div>
+
+      <!-- CUERPO -->
+      <div style="margin-bottom:22px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+          color:var(--muted);margin-bottom:6px">Cuerpo del mensaje</div>
+        <div style="padding:14px 16px;border-radius:9px;background:rgba(255,255,255,.04);
+          border:1px solid var(--border);font-size:12px;color:var(--text);
+          line-height:1.8;white-space:pre-wrap;font-family:inherit">${bodyTxt}</div>
+      </div>
+
+      <!-- BOTONES -->
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" onclick="document.getElementById('email-preview-modal').remove()"
+          class="btn btn-ghost btn-sm">Cancelar</button>
+        <a id="mailto-trigger"
+          href="mailto:?bcc=${encodeURIComponent(bccMailto)}&subject=${encodeURIComponent(subjectTxt)}&body=${encodeURIComponent(bodyTxt)}"
+          class="btn btn-p btn-sm"
+          onclick="window.logCampaign('marketing_mail_${fromPlan}','${chunk.length} usuarios');
+                   setTimeout(()=>{document.getElementById('email-preview-modal').remove();
+                   window.renderCampaignLog();
+                   window.showToast('✅ Cliente de correo abierto con ${chunk.length} destinatarios.','ok');},300)">
+          ✉️ Abrir en mi correo y enviar
+        </a>
+      </div>
+    </div>`;
+
+  document.body.appendChild(modal);
+  modal.onclick = e => { if (e.target === modal) modal.remove(); };
 }
 
 /* ─── Historial de campañas (localStorage) ─── */
@@ -1585,6 +1672,8 @@ window.sendMarketingBatch = sendMarketingBatch;
 window.clearCampaignLog   = clearCampaignLog;
 window.scrollToMarketing  = scrollToMarketing;
 window.logCampaign        = logCampaign;
+window.renderCampaignLog  = renderCampaignLog;
+window.showToast          = showToast;
 </script>
 </body>
 </html>
