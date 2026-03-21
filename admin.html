@@ -1350,10 +1350,13 @@ function renderRenewals() {
                📲 WA
              </a>`
           : `<span style="font-size:11px;color:var(--muted)">Sin WA</span>`}
-        <a class="btn-mail" href="mailto:${u.email}?subject=${encodeURIComponent('Renueva tu plan BankrollPro')}&body=${mailMsg}"
-          onclick="window.logCampaign('renewal_mail','${u.email}')">
+        <button type="button" class="btn-mail"
+          onclick="
+            window.location.href = 'mailto:${u.email}?subject=' + encodeURIComponent('Renueva tu plan BankrollPro')
+              + '&body=' + encodeURIComponent('${buildRenewalMailMsg(u, days).replace(/'/g,"\\'")}');
+            window.logCampaign('renewal_mail','${u.email}')">
           ✉️ Email
-        </a>
+        </button>
       </div>
     </div>`;
   }).join('');
@@ -1559,7 +1562,7 @@ function showEmailPreviewModal(fromPlan, targets) {
       <div style="margin-bottom:22px">
         <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
           color:var(--muted);margin-bottom:6px">Cuerpo del mensaje</div>
-        <div style="padding:14px 16px;border-radius:9px;background:rgba(255,255,255,.04);
+        <div id="email-body-preview" style="padding:14px 16px;border-radius:9px;background:rgba(255,255,255,.04);
           border:1px solid var(--border);font-size:12px;color:var(--text);
           line-height:1.8;white-space:pre-wrap;font-family:inherit">${bodyTxt}</div>
       </div>
@@ -1568,15 +1571,23 @@ function showEmailPreviewModal(fromPlan, targets) {
       <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
         <button type="button" onclick="document.getElementById('email-preview-modal').remove()"
           class="btn btn-ghost btn-sm">Cancelar</button>
-        <a id="mailto-trigger"
-          href="mailto:?bcc=${encodeURIComponent(bccMailto)}&subject=${encodeURIComponent(subjectTxt)}&body=${encodeURIComponent(bodyTxt)}"
-          class="btn btn-p btn-sm"
-          onclick="window.logCampaign('marketing_mail_${fromPlan}','${chunk.length} usuarios');
-                   setTimeout(()=>{document.getElementById('email-preview-modal').remove();
-                   window.renderCampaignLog();
-                   window.showToast('✅ Cliente de correo abierto con ${chunk.length} destinatarios.','ok');},300)">
+        <button type="button" class="btn btn-p btn-sm" id="mailto-trigger"
+          onclick="
+            const subj = '${subjectTxt.replace(/'/g,"\\'")}';
+            const bccVal = '${bccMailto.replace(/'/g,"\\'")}';
+            const bodyVal = document.getElementById('email-body-preview').innerText;
+            const link = 'mailto:?bcc=' + encodeURIComponent(bccVal)
+              + '&subject=' + encodeURIComponent(subj)
+              + '&body=' + encodeURIComponent(bodyVal);
+            window.location.href = link;
+            window.logCampaign('marketing_mail_${fromPlan}','${chunk.length} usuarios');
+            setTimeout(()=>{
+              document.getElementById('email-preview-modal').remove();
+              window.renderCampaignLog();
+              window.showToast('✅ Cliente de correo abierto. Verifica y envía desde tu cuenta.','ok');
+            }, 800);">
           ✉️ Abrir en mi correo y enviar
-        </a>
+        </button>
       </div>
     </div>`;
 
