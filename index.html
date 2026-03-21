@@ -782,6 +782,9 @@ html{scroll-behavior:smooth}
       <!-- Desktop: logged in -->
       <div class="nav-user hide" id="nav-user-landing">
         <span class="nav-email" id="nav-email-landing"></span>
+        <button class="btn btn-p btn-sm" id="btn-back-dash"
+          onclick="window.buildDashboard();window.showView('dashboard')"
+          style="display:none">📊 Mi Dashboard</button>
         <button class="btn btn-ghost btn-sm" onclick="handleLogout()">Cerrar sesión</button>
       </div>
       <a href="#planes" class="btn btn-p btn-sm nav-cta-btn" style="font-weight:700">Ver planes →</a>
@@ -1274,17 +1277,23 @@ function updateNavUser() {
   const loggedIn = !!currentUser;
   const hasDash  = loggedIn && initBankroll > 0;
 
-  // Guest / logged-in desktop
   const navGuest = document.getElementById('nav-guest');
   const navUser  = document.getElementById('nav-user-landing');
   const navEmail = document.getElementById('nav-email-landing');
+  const dashBtn  = document.getElementById('btn-back-dash');
+  const dashBtnNav = document.getElementById('btn-dash-nav');
+
   if (navGuest) navGuest.classList.toggle('hide', loggedIn);
   if (navUser)  { navUser.classList.toggle('hide', !loggedIn); navUser.classList.toggle('show', loggedIn); }
   if (navEmail) navEmail.textContent = email;
 
-  // Dashboard button in nav
-  const dashBtn = document.getElementById('btn-dash-nav');
-  if (dashBtn) dashBtn.classList.toggle('show', hasDash);
+  // Dashboard button inside logged-in nav
+  if (dashBtn) dashBtn.style.display = hasDash ? 'inline-flex' : 'none';
+  if (dashBtnNav) dashBtnNav.classList.toggle('show', hasDash);
+
+  // Remove any floating back button (legacy)
+  const floating = document.getElementById('back-to-dash-btn');
+  if (floating) floating.remove();
 
   // Dashboard nav email
   const ned = document.getElementById('nav-email-dash');
@@ -2181,30 +2190,11 @@ function renderParlays() {
 /* ═══════════ NAVIGATE TO LANDING (sin borrar datos) ═══════════ */
 function goLanding() {
   document.getElementById('sl-banner').classList.remove('show');
+  // Remove any stale floating button
+  const b = document.getElementById('back-to-dash-btn');
+  if (b) b.remove();
   showView('landing');
-  // Si el usuario tiene sesión activa con dashboard → mostrar botón de regreso
-  updateBackToDashboardBtn();
-}
-
-function updateBackToDashboardBtn() {
-  const existing = document.getElementById('back-to-dash-btn');
-  if (existing) existing.remove();
-  if (!currentUser || !initBankroll || initBankroll <= 0) return;
-  // Crear botón flotante de regreso al dashboard
-  const btn = document.createElement('button');
-  btn.id = 'back-to-dash-btn';
-  btn.textContent = '→ Volver a mi Dashboard';
-  btn.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);'
-    + 'z-index:1000;padding:12px 24px;border-radius:12px;font-family:inherit;font-size:14px;'
-    + 'font-weight:700;cursor:pointer;border:none;white-space:nowrap;'
-    + 'background:linear-gradient(135deg,#1a73db,#4d9fff);color:#fff;'
-    + 'box-shadow:0 6px 24px rgba(77,159,255,.4);animation:fadeUp .3s ease both';
-  btn.onclick = () => {
-    btn.remove();
-    buildDashboard();
-    showView('dashboard');
-  };
-  document.body.appendChild(btn);
+  updateNavUser(); // refresh nav to show dashboard button if logged in
 }
 
 window.handleWebAppClick = function() {
