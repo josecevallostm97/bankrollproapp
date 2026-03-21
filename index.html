@@ -464,11 +464,7 @@ html{scroll-behavior:smooth}
   .footer-links{justify-content:center}
   .adv-kpi-row{grid-template-columns:repeat(2,1fr)}
 }
-.auth-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;
-  justify-content:center;padding:20px;
-  background:radial-gradient(ellipse 80% 70% at 20% 10%,rgba(77,159,255,.13),transparent 60%),
-    radial-gradient(ellipse 60% 60% at 80% 90%,rgba(255,215,0,.09),transparent 60%),
-    rgba(6,16,31,.97)}
+/* auth-overlay CSS removido — ahora usa .auth-modal-bg que arranca con display:none */
 .auth-loading{display:flex;flex-direction:column;align-items:center;gap:18px}
 .auth-spinner{width:44px;height:44px;border-radius:50%;
   border:3px solid rgba(77,159,255,.2);border-top-color:var(--pro);
@@ -604,7 +600,7 @@ html{scroll-behavior:smooth}
 <div id="auth-overlay" class="auth-modal-bg">
   <div class="auth-modal-inner">
   <!-- Spinner mientras Firebase verifica sesión -->
-  <div id="auth-loading" class="auth-loading" style="background:rgba(11,26,46,.95);border:1px solid var(--border2);border-radius:24px;padding:48px;text-align:center">
+  <div id="auth-loading" class="auth-loading" style="display:none;background:rgba(11,26,46,.95);border:1px solid var(--border2);border-radius:24px;padding:48px;text-align:center">
     <div class="auth-spinner"></div>
     <div class="auth-loading-text" style="margin-top:14px">Verificando sesión...</div>
   </div>
@@ -1159,10 +1155,9 @@ function showView(id) {
 function showAuthOverlay(tab) {
   const ov = document.getElementById('auth-overlay');
   ov.classList.add('open');
-  document.getElementById('auth-loading').style.display = 'none';
+  document.getElementById('auth-loading').style.display = 'none'; // nunca mostrar spinner
   document.getElementById('auth-card').style.display    = 'block';
   if (tab) authTab(tab);
-  // Cerrar al hacer clic fuera
   ov.onclick = e => { if (e.target === ov) hideAuthOverlay(); };
 }
 
@@ -1455,24 +1450,19 @@ function showSyncBanner() {
    y cada vez que el usuario inicia/cierra sesión.
    ══════════════════════════════════════════════ */
 onAuthStateChanged(auth, async (user) => {
-  // Ocultar spinner inicial siempre
-  document.getElementById('auth-loading').style.display = 'none';
-
   if (user) {
+    // ✅ Sesión activa — ir directo al dashboard sin mostrar nada
     currentUser = user;
     updateNavUser();
     hideAuthOverlay();
     await loadUserData(user.uid);
   } else {
-    // Sin sesión → mostrar landing normalmente, sin bloquear
+    // Sin sesión — mostrar landing normalmente, sin bloquear
     currentUser = null;
     updateNavUser();
     hideAuthOverlay();
-    // Solo ir a landing si estaba en dashboard/onboarding
     const active = document.querySelector('.view.active');
-    if (!active || active.id !== 'v-landing') {
-      showView('landing');
-    }
+    if (!active || active.id !== 'v-landing') showView('landing');
   }
 });
 
