@@ -557,7 +557,41 @@ html{scroll-behavior:smooth}
   .nav-email{display:none}
 }
 
-/* ─── NAV AUTH BUTTONS (solo cuando no hay sesión) ─── */
+/* ─── HAMBURGER NAV ─── */
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;
+  padding:6px;border-radius:8px;border:1px solid var(--border2);background:transparent;
+  transition:background .2s}
+.hamburger:hover{background:var(--glass2)}
+.hamburger span{display:block;width:20px;height:2px;background:var(--text);
+  border-radius:2px;transition:all .3s}
+.hamburger.open span:nth-child(1){transform:rotate(45deg) translate(5px,5px)}
+.hamburger.open span:nth-child(2){opacity:0}
+.hamburger.open span:nth-child(3){transform:rotate(-45deg) translate(5px,-5px)}
+
+.mobile-menu{display:none;position:fixed;top:57px;left:0;right:0;z-index:999;
+  background:rgba(6,16,31,.97);backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border2);padding:16px;
+  flex-direction:column;gap:10px;animation:fadeUp .22s ease both}
+.mobile-menu.open{display:flex}
+.mobile-menu-item{display:flex;align-items:center;padding:12px 16px;border-radius:11px;
+  background:var(--glass);border:1px solid var(--border);font-size:14px;font-weight:600;
+  cursor:pointer;color:var(--text);text-decoration:none;gap:10px;transition:background .2s;
+  border:none;font-family:var(--f);width:100%;text-align:left}
+.mobile-menu-item:hover{background:var(--glass2)}
+.mobile-menu-divider{height:1px;background:var(--border);margin:4px 0}
+
+.btn-dashboard-nav{background:linear-gradient(135deg,#1a73db,#4d9fff);color:#fff;
+  padding:8px 16px;border-radius:9px;font-family:var(--f);font-size:13px;font-weight:700;
+  cursor:pointer;border:none;transition:all .2s;white-space:nowrap;display:none}
+.btn-dashboard-nav.show{display:inline-flex;align-items:center;gap:6px}
+.btn-dashboard-nav:hover{filter:brightness(1.1);transform:translateY(-1px)}
+
+@media(max-width:660px){
+  .hamburger{display:flex}
+  .nav-guest,.nav-user,.nav-cta-btn,.btn-app-nav{display:none!important}
+  .btn-dashboard-nav{display:none!important}
+  .btn-dashboard-nav.show{display:none!important}
+}
 .nav-guest{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .nav-guest.hide{display:none}
 .btn-login{background:transparent;border:1px solid var(--border2);color:var(--text);
@@ -728,29 +762,40 @@ html{scroll-behavior:smooth}
   <nav class="nav">
     <div class="brand" onclick="goLanding()" style="display:flex;align-items:center;gap:8px;cursor:pointer"><img src="data:image/png;base64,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" alt="DataGoal" style="height:30px;width:auto;object-fit:contain">Data<span>Goal</span></div>
     <div class="nav-right">
-      <!-- Cuando NO hay sesión -->
+      <!-- Dashboard btn (solo si tiene sesión activa) -->
+      <button class="btn-dashboard-nav" id="btn-dash-nav"
+        onclick="window.buildDashboard();window.showView('dashboard')">
+        📊 Mi Dashboard
+      </button>
+      <!-- Desktop: guest buttons -->
       <div class="nav-guest" id="nav-guest">
         <button id="btn-install-pwa" onclick="window.installPWA()"
           style="display:none;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;
             background:linear-gradient(135deg,rgba(255,215,0,.15),rgba(255,215,0,.05));
             border:1px solid var(--eborder);color:var(--elite);font-family:var(--f);
-            font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .2s">
-          📲 Instalar App
+            font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">
+          📲 Instalar
         </button>
-        <a class="btn-app-nav" href="#apps" title="Descargar apps">📲 Apps</a>
         <button class="btn-login" onclick="openAuthModal('login')">Iniciar sesión</button>
         <button class="btn-register-nav" onclick="openAuthModal('register')">Registrarse gratis</button>
       </div>
-      <!-- Cuando SÍ hay sesión -->
+      <!-- Desktop: logged in -->
       <div class="nav-user hide" id="nav-user-landing">
         <span class="nav-email" id="nav-email-landing"></span>
         <button class="btn btn-ghost btn-sm" onclick="handleLogout()">Cerrar sesión</button>
       </div>
-      <a href="#planes" class="btn btn-p btn-sm nav-cta-btn" id="nav-cta"
-        style="font-weight:700;letter-spacing:-.01em">Ver planes →</a>
+      <a href="#planes" class="btn btn-p btn-sm nav-cta-btn" style="font-weight:700">Ver planes →</a>
+      <!-- Hamburger (solo móvil) -->
+      <button class="hamburger" id="hamburger-btn" onclick="window.toggleMobileMenu()" aria-label="Menú">
+        <span></span><span></span><span></span>
+      </button>
     </div>
   </nav>
 
+  <!-- Mobile dropdown menu -->
+  <div class="mobile-menu" id="mobile-menu">
+    <!-- Se rellena dinámicamente según estado de sesión -->
+  </div>
   <!-- Botón flotante sticky solo en móvil -->
   <a href="#planes" class="btn btn-p sticky-plans-btn" id="sticky-btn"
     style="font-size:15px;height:50px;padding:0 28px;border-radius:14px">
@@ -1225,20 +1270,99 @@ function openAuthModal(tab) {
 }
 
 function updateNavUser() {
-  const email     = currentUser ? currentUser.email : '';
-  const loggedIn  = !!currentUser;
-  // Landing nav: mostrar botones de guest o de usuario
-  const navGuest  = document.getElementById('nav-guest');
-  const navUser   = document.getElementById('nav-user-landing');
-  const navEmail  = document.getElementById('nav-email-landing');
+  const email    = currentUser ? currentUser.email : '';
+  const loggedIn = !!currentUser;
+  const hasDash  = loggedIn && initBankroll > 0;
+
+  // Guest / logged-in desktop
+  const navGuest = document.getElementById('nav-guest');
+  const navUser  = document.getElementById('nav-user-landing');
+  const navEmail = document.getElementById('nav-email-landing');
   if (navGuest) navGuest.classList.toggle('hide', loggedIn);
-  if (navUser)  navUser.classList.toggle('hide', !loggedIn);
-  if (navUser)  navUser.classList.toggle('show', loggedIn);
+  if (navUser)  { navUser.classList.toggle('hide', !loggedIn); navUser.classList.toggle('show', loggedIn); }
   if (navEmail) navEmail.textContent = email;
+
+  // Dashboard button in nav
+  const dashBtn = document.getElementById('btn-dash-nav');
+  if (dashBtn) dashBtn.classList.toggle('show', hasDash);
+
   // Dashboard nav email
   const ned = document.getElementById('nav-email-dash');
   if (ned) ned.textContent = email;
+
+  // Rebuild mobile menu
+  buildMobileMenu(loggedIn, hasDash, email);
 }
+
+/* ─── Mobile Menu ─── */
+function buildMobileMenu(loggedIn, hasDash, email) {
+  const menu = document.getElementById('mobile-menu');
+  if (!menu) return;
+
+  if (!loggedIn) {
+    menu.innerHTML = `
+      <button class="mobile-menu-item" onclick="window.openAuthModal('login');window.closeMobileMenu()">
+        🔑 Iniciar sesión
+      </button>
+      <button class="mobile-menu-item" onclick="window.openAuthModal('register');window.closeMobileMenu()"
+        style="background:linear-gradient(135deg,rgba(77,159,255,.15),rgba(77,159,255,.05));color:var(--pro)">
+        ✨ Registrarse gratis
+      </button>
+      <div class="mobile-menu-divider"></div>
+      <a class="mobile-menu-item" href="#planes" onclick="window.closeMobileMenu()">
+        💎 Ver planes y precios
+      </a>
+      <a class="mobile-menu-item" href="#apps" onclick="window.closeMobileMenu()">
+        📲 Apps
+      </a>
+      <button class="mobile-menu-item" onclick="window.installPWA();window.closeMobileMenu()">
+        ⬇️ Instalar DataGoal
+      </button>`;
+  } else {
+    menu.innerHTML = `
+      <div style="padding:8px 16px;font-size:12px;color:var(--muted);font-weight:600">${email}</div>
+      ${hasDash ? `
+      <button class="mobile-menu-item" onclick="window.buildDashboard();window.showView('dashboard');window.closeMobileMenu()"
+        style="background:linear-gradient(135deg,rgba(77,159,255,.15),rgba(77,159,255,.05));color:var(--pro)">
+        📊 Mi Dashboard
+      </button>` : ''}
+      <a class="mobile-menu-item" href="#planes" onclick="window.closeMobileMenu()">
+        💎 Ver planes
+      </a>
+      <button class="mobile-menu-item" onclick="window.installPWA();window.closeMobileMenu()">
+        ⬇️ Instalar DataGoal
+      </button>
+      <div class="mobile-menu-divider"></div>
+      <button class="mobile-menu-item" onclick="window.handleLogout();window.closeMobileMenu()"
+        style="color:var(--danger)">
+        🚪 Cerrar sesión
+      </button>`;
+  }
+}
+
+function toggleMobileMenu() {
+  const menu = document.getElementById('mobile-menu');
+  const btn  = document.getElementById('hamburger-btn');
+  const open = menu.classList.toggle('open');
+  if (btn) btn.classList.toggle('open', open);
+}
+
+function closeMobileMenu() {
+  const menu = document.getElementById('mobile-menu');
+  const btn  = document.getElementById('hamburger-btn');
+  if (menu) menu.classList.remove('open');
+  if (btn)  btn.classList.remove('open');
+}
+
+// Cerrar al tocar fuera
+document.addEventListener('click', e => {
+  const menu = document.getElementById('mobile-menu');
+  const btn  = document.getElementById('hamburger-btn');
+  if (menu && menu.classList.contains('open') &&
+      !menu.contains(e.target) && e.target !== btn && !btn?.contains(e.target)) {
+    closeMobileMenu();
+  }
+});
 
 /* ═══════════ AUTH TABS ═══════════ */
 let authMode = 'login';
@@ -2472,6 +2596,10 @@ window.startDashboard        = startDashboard;
 window.goLanding             = goLanding;
 window.handleWebAppClick     = handleWebAppClick;
 window.confirmChangePlan     = confirmChangePlan;
+window.toggleMobileMenu      = toggleMobileMenu;
+window.closeMobileMenu       = closeMobileMenu;
+window.buildDashboard        = buildDashboard;
+window.showView              = showView;
 window.showPlanSelectorModal = showPlanSelectorModal;
 window.updateStake           = updateStake;
 window.resolveWin            = resolveWin;
