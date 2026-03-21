@@ -161,6 +161,46 @@ select.inp{cursor:pointer}
 .loading-block{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px}
 .loading-txt{font-size:14px;color:var(--muted2)}
 
+/* ── ADMIN TABS ── */
+.admin-tabs{display:flex;gap:4px;margin-bottom:26px;background:var(--glass);
+  border:1px solid var(--border);border-radius:13px;padding:4px;width:fit-content}
+.admin-tab{padding:10px 22px;border-radius:9px;font-family:var(--f);font-size:14px;
+  font-weight:700;cursor:pointer;border:none;background:transparent;color:var(--muted);
+  transition:all .2s;white-space:nowrap}
+.admin-tab.on{background:rgba(255,255,255,.1);color:var(--text);
+  box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* ── CLIENTS TABLE ── */
+.clients-card{border-radius:18px;padding:26px}
+.table-wrap{overflow-x:auto;margin-top:4px}
+table.clients{width:100%;border-collapse:collapse;font-size:13px}
+table.clients th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  border-bottom:1px solid var(--border);white-space:nowrap}
+table.clients td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.05);
+  vertical-align:middle}
+table.clients tr:last-child td{border-bottom:none}
+table.clients tr:hover td{background:rgba(255,255,255,.03)}
+.plan-select{background:rgba(255,255,255,.07);border:1px solid var(--border2);
+  border-radius:8px;color:var(--text);font-family:var(--f);font-size:13px;
+  font-weight:700;padding:6px 10px;cursor:pointer;outline:none;
+  transition:border-color .2s;-webkit-appearance:none;appearance:none;
+  padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%238294ab'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center}
+.plan-select:focus{border-color:var(--pborder)}
+.plan-select.p-rookie{color:var(--rookie)}
+.plan-select.p-pro{color:var(--pro)}
+.plan-select.p-elite{color:var(--elite)}
+.plan-select.p-null{color:var(--muted2)}
+.saving-spinner{display:inline-block;width:14px;height:14px;border-radius:50%;
+  border:2px solid rgba(77,159,255,.2);border-top-color:var(--pro);
+  animation:spin .6s linear infinite;vertical-align:middle;margin-left:6px}
+.client-email{font-weight:600;color:var(--text);max-width:200px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.client-bankroll{font-family:var(--mono);font-weight:700;color:var(--rookie)}
+.client-date{color:var(--muted);font-size:12px}
+.clients-kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+
 @media(max-width:720px){
   .grid2{grid-template-columns:1fr}
   .form-row{grid-template-columns:1fr}
@@ -168,6 +208,9 @@ select.inp{cursor:pointer}
   .stats-strip{grid-template-columns:repeat(2,1fr)}
   .nav{padding:12px 16px}
   .admin-email{display:none}
+  .clients-kpi-row{grid-template-columns:repeat(2,1fr)}
+  .admin-tabs{width:100%}
+  .admin-tab{flex:1;text-align:center;padding:10px 12px;font-size:13px}
 }
 </style>
 </head>
@@ -214,6 +257,14 @@ select.inp{cursor:pointer}
   </nav>
 
   <div class="main z1">
+    <!-- ADMIN TABS -->
+    <div class="admin-tabs au">
+      <button type="button" class="admin-tab on" id="tab-picks-btn" onclick="window.switchAdminTab('picks')">📊 Pronósticos</button>
+      <button type="button" class="admin-tab" id="tab-clients-btn" onclick="window.switchAdminTab('clients')">👥 Clientes</button>
+    </div>
+
+    <!-- ══ VISTA PRONÓSTICOS ══ -->
+    <div id="view-picks">
     <!-- KPIs -->
     <div class="stats-strip au">
       <div class="stat-mini">
@@ -333,6 +384,44 @@ select.inp{cursor:pointer}
         </div>
       </div>
     </div>
+    </div> <!-- /view-picks -->
+
+    <!-- ══ VISTA CLIENTES ══ -->
+    <div id="view-clients" style="display:none">
+      <!-- KPIs clientes -->
+      <div class="clients-kpi-row au">
+        <div class="stat-mini">
+          <div class="stat-mini-v" style="color:var(--text)" id="cl-total">—</div>
+          <div class="stat-mini-l">Usuarios totales</div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-v" style="color:var(--rookie)" id="cl-rookie">—</div>
+          <div class="stat-mini-l">Plan Rookie</div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-v" style="color:var(--pro)" id="cl-pro">—</div>
+          <div class="stat-mini-l">Plan Pro</div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-v" style="color:var(--elite)" id="cl-elite">—</div>
+          <div class="stat-mini-l">Plan Elite</div>
+        </div>
+      </div>
+
+      <div class="card clients-card au">
+        <div class="card-title">
+          <div class="card-title-left"><span style="font-size:20px">👥</span> Todos los clientes</div>
+          <button type="button" class="btn btn-ghost btn-xs" onclick="window.loadClients()">🔄 Actualizar</button>
+        </div>
+        <div id="clients-list">
+          <div class="loading-block">
+            <div class="spinner"></div>
+            <div class="loading-txt">Cargando clientes...</div>
+          </div>
+        </div>
+      </div>
+    </div> <!-- /view-clients -->
+
   </div>
 </div>
 
@@ -349,7 +438,8 @@ import { initializeApp }
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs,
-         deleteDoc, doc, query, orderBy, serverTimestamp }
+         deleteDoc, doc, query, orderBy, serverTimestamp,
+         updateDoc, getDoc }
   from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -576,14 +666,126 @@ async function deletePick(id) {
   }
 }
 
+/* ════════════ ADMIN TABS ════════════ */
+function switchAdminTab(tab) {
+  const isPicks = tab === 'picks';
+  document.getElementById('view-picks').style.display   = isPicks ? 'block' : 'none';
+  document.getElementById('view-clients').style.display = isPicks ? 'none'  : 'block';
+  document.getElementById('tab-picks-btn').classList.toggle('on', isPicks);
+  document.getElementById('tab-clients-btn').classList.toggle('on', !isPicks);
+  if (!isPicks) loadClients();
+}
+
+/* ════════════ CARGAR CLIENTES ════════════ */
+async function loadClients() {
+  const list = document.getElementById('clients-list');
+  list.innerHTML = `<div class="loading-block"><div class="spinner"></div>
+    <div class="loading-txt">Cargando clientes...</div></div>`;
+  try {
+    const snap = await getDocs(collection(db, 'users'));
+    const users = snap.docs.map(d => ({uid: d.id, ...d.data()}));
+    // KPIs
+    document.getElementById('cl-total').textContent  = users.length;
+    document.getElementById('cl-rookie').textContent = users.filter(u => !u.plan || u.plan === 'rookie').length;
+    document.getElementById('cl-pro').textContent    = users.filter(u => u.plan === 'pro').length;
+    document.getElementById('cl-elite').textContent  = users.filter(u => u.plan === 'elite').length;
+    renderClients(users);
+  } catch(err) {
+    list.innerHTML = `<div class="fb fb-err" style="display:block;margin:0">
+      ⚠️ Error al cargar clientes: ${err.message}</div>`;
+  }
+}
+
+function renderClients(users) {
+  const list = document.getElementById('clients-list');
+  if (!users.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">👤</div>
+      <div class="empty-t">Sin usuarios registrados</div>
+      <div class="empty-s">Cuando alguien se registre en BankrollPro aparecerá aquí.</div></div>`;
+    return;
+  }
+  // Ordenar: Elite primero, luego Pro, luego Rookie/null
+  const PLAN_ORDER = {elite:0, pro:1, rookie:2, null:3};
+  users.sort((a,b) => (PLAN_ORDER[a.plan]??3) - (PLAN_ORDER[b.plan]??3));
+
+  const PLAN_OPTS = [
+    {val:'rookie', label:'🌱 Rookie', cls:'p-rookie'},
+    {val:'pro',    label:'⚡ Pro',    cls:'p-pro'},
+    {val:'elite',  label:'👑 Elite',  cls:'p-elite'},
+  ];
+
+  const rows = users.map(u => {
+    const plan      = u.plan || 'rookie';
+    const bk        = u.bankroll ? '$' + (+u.bankroll).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) : '$0.00';
+    const dateRaw   = u.createdAt?.seconds ? new Date(u.createdAt.seconds * 1000) : null;
+    const dateStr   = dateRaw ? dateRaw.toLocaleDateString('es-EC', {day:'2-digit',month:'short',year:'numeric'}) : '—';
+    const planCls   = plan === 'elite' ? 'p-elite' : plan === 'pro' ? 'p-pro' : 'p-rookie';
+    const opts      = PLAN_OPTS.map(o =>
+      `<option value="${o.val}" ${o.val === plan ? 'selected' : ''}>${o.label}</option>`
+    ).join('');
+    return `<tr>
+      <td><div class="client-email" title="${u.email||'—'}">${u.email||'—'}</div></td>
+      <td>
+        <select class="plan-select ${planCls}" id="ps-${u.uid}"
+          onchange="window.updateClientPlan('${u.uid}', this)">
+          ${opts}
+        </select>
+        <span id="sv-${u.uid}"></span>
+      </td>
+      <td><span class="client-bankroll">${bk}</span></td>
+      <td><span class="client-date">${dateStr}</span></td>
+    </tr>`;
+  }).join('');
+
+  list.innerHTML = `<div class="table-wrap">
+    <table class="clients">
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Plan activo</th>
+          <th>Bankroll</th>
+          <th>Registro</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+/* ════════════ CAMBIAR PLAN DE CLIENTE ════════════ */
+async function updateClientPlan(uid, selectEl) {
+  const newPlan = selectEl.value;
+  const spinner = document.getElementById('sv-' + uid);
+  // Actualizar color del select inmediatamente
+  selectEl.className = `plan-select p-${newPlan}`;
+  // Mostrar spinner
+  if (spinner) spinner.innerHTML = '<span class="saving-spinner"></span>';
+  try {
+    await updateDoc(doc(db, 'users', uid), {
+      plan:      newPlan,
+      updatedAt: serverTimestamp(),
+    });
+    if (spinner) {
+      spinner.innerHTML = '<span style="color:var(--rookie);font-size:13px;margin-left:4px">✓</span>';
+      setTimeout(() => { spinner.innerHTML = ''; }, 2500);
+    }
+  } catch(err) {
+    if (spinner) spinner.innerHTML = '<span style="color:var(--danger);font-size:12px;margin-left:4px">Error</span>';
+    alert('No se pudo actualizar el plan: ' + err.message);
+  }
+}
+
 /* ════════════ EXPONER A WINDOW (necesario con type="module") ════════════ */
-window.doLogin     = doLogin;
-window.doLogout    = doLogout;
-window.setTier     = setTier;
-window.setSport    = setSport;
-window.publishPick = publishPick;
-window.loadPicks   = loadPicks;
-window.deletePick  = deletePick;
+window.doLogin          = doLogin;
+window.doLogout         = doLogout;
+window.setTier          = setTier;
+window.setSport         = setSport;
+window.publishPick      = publishPick;
+window.loadPicks        = loadPicks;
+window.deletePick       = deletePick;
+window.switchAdminTab   = switchAdminTab;
+window.loadClients      = loadClients;
+window.updateClientPlan = updateClientPlan;
 </script>
 </body>
 </html>
