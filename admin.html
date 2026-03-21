@@ -210,7 +210,29 @@ table.clients tr:hover td{background:rgba(255,255,255,.03)}
 .exp-none{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--border)}
 
 /* ── FILTER BUTTONS ── */
-.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+/* ── SEARCH BAR ── */
+.search-bar-wrap{position:relative;margin-bottom:14px}
+.search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);
+  font-size:15px;pointer-events:none}
+.search-bar{background:rgba(255,255,255,.06);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);font-family:var(--f);font-size:14px;
+  padding:10px 14px 10px 38px;outline:none;transition:border-color .2s;width:100%}
+.search-bar:focus{border-color:var(--pborder);background:rgba(77,159,255,.05)}
+.search-bar::placeholder{color:var(--muted)}
+
+/* ── PHONE EDIT ── */
+.phone-edit-wrap{display:flex;align-items:center;gap:6px;min-width:160px}
+.phone-edit-inp{background:rgba(255,255,255,.06);border:1px solid var(--border);
+  border-radius:7px;color:var(--text);font-family:var(--mono);font-size:12px;
+  padding:5px 8px;outline:none;width:130px;transition:border-color .2s}
+.phone-edit-inp:focus{border-color:var(--pborder)}
+.btn-save-phone{padding:5px 9px;border-radius:7px;font-size:11px;font-weight:700;
+  cursor:pointer;border:none;background:var(--pdim);color:var(--pro);
+  border:1px solid var(--pborder);transition:all .2s;white-space:nowrap}
+.btn-save-phone:hover{background:var(--pro);color:#fff}
+.phone-saved{font-size:11px;color:var(--rookie);font-weight:700}
+
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 .filter-lbl{font-size:12px;color:var(--muted);font-weight:600}
 .filter-btn{padding:7px 14px;border-radius:8px;font-family:var(--f);font-size:12px;
   font-weight:700;cursor:pointer;border:1px solid var(--border2);
@@ -439,14 +461,24 @@ table.clients tr:hover td{background:rgba(255,255,255,.03)}
           <div class="card-title-left"><span style="font-size:20px">👥</span> Todos los clientes</div>
           <button type="button" class="btn btn-ghost btn-xs" onclick="window.loadClients()">🔄 Actualizar</button>
         </div>
+        <!-- BUSCADOR POR CORREO -->
+        <div class="search-bar-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-bar" id="client-search"
+            placeholder="Buscar por correo electrónico..."
+            oninput="window.searchClients(this.value)">
+        </div>
         <!-- FILTROS -->
         <div class="filter-row">
           <span class="filter-lbl">Filtrar:</span>
-          <button type="button" class="filter-btn active" id="f-all"      onclick="window.applyFilter('all')">Todos</button>
-          <button type="button" class="filter-btn f-danger" id="f-expired"  onclick="window.applyFilter('expired')">🔴 Vencidos</button>
-          <button type="button" class="filter-btn f-warn"  id="f-soon"     onclick="window.applyFilter('soon')">🟡 Vencen en 5 días</button>
-          <button type="button" class="filter-btn"         id="f-active"   onclick="window.applyFilter('active')">✅ Vigentes</button>
-          <button type="button" class="filter-btn"         id="f-rookie"   onclick="window.applyFilter('rookie')">🌱 Rookie</button>
+          <button type="button" class="filter-btn active" id="f-all"     onclick="window.applyFilter('all')">👥 Todos</button>
+          <button type="button" class="filter-btn f-danger" id="f-expired" onclick="window.applyFilter('expired')">🔴 Vencidos</button>
+          <button type="button" class="filter-btn f-warn"  id="f-soon"    onclick="window.applyFilter('soon')">🟡 Vencen en 5d</button>
+          <button type="button" class="filter-btn"         id="f-active"  onclick="window.applyFilter('active')">✅ Vigentes</button>
+          <button type="button" class="filter-btn"         id="f-pro"     onclick="window.applyFilter('pro')">⚡ Pro</button>
+          <button type="button" class="filter-btn"         id="f-elite"   onclick="window.applyFilter('elite')">👑 Elite</button>
+          <button type="button" class="filter-btn"         id="f-rookie"  onclick="window.applyFilter('rookie')">🌱 Rookie</button>
+          <button type="button" class="filter-btn"         id="f-nophone" onclick="window.applyFilter('nophone')">📵 Sin teléfono</button>
         </div>
         <div id="clients-list">
           <div class="loading-block">
@@ -769,17 +801,38 @@ function expiryInfo(u) {
 
 function applyFilter(f) {
   currentFilter = f;
-  // Actualizar botones activos
-  ['all','expired','soon','active','rookie'].forEach(id => {
+  const searchEl = document.getElementById('client-search');
+  if (searchEl) searchEl.value = '';
+  ['all','expired','soon','active','pro','elite','rookie','nophone'].forEach(id => {
     const btn = document.getElementById('f-'+id);
     if (btn) btn.classList.toggle('active', id === f);
   });
-  // Filtrar cache
   let filtered = [...allUsersCache];
   if (f === 'expired') filtered = filtered.filter(u => { const d = daysUntil(tsToMs(u.planExpiresAt)); return d !== null && d < 0; });
   if (f === 'soon')    filtered = filtered.filter(u => { const d = daysUntil(tsToMs(u.planExpiresAt)); return d !== null && d >= 0 && d <= 5; });
   if (f === 'active')  filtered = filtered.filter(u => { const d = daysUntil(tsToMs(u.planExpiresAt)); return d !== null && d > 5; });
+  if (f === 'pro')     filtered = filtered.filter(u => u.plan === 'pro');
+  if (f === 'elite')   filtered = filtered.filter(u => u.plan === 'elite');
   if (f === 'rookie')  filtered = filtered.filter(u => !u.plan || u.plan === 'rookie');
+  if (f === 'nophone') filtered = filtered.filter(u => !u.phone);
+  renderClients(filtered);
+}
+
+/* ════════════ BÚSQUEDA POR CORREO / TELÉFONO ════════════ */
+function searchClients(query) {
+  const q = (query || '').toLowerCase().trim();
+  ['all','expired','soon','active','pro','elite','rookie','nophone'].forEach(id => {
+    const btn = document.getElementById('f-'+id);
+    if (btn) btn.classList.remove('active');
+  });
+  if (!q) {
+    applyFilter(currentFilter);
+    return;
+  }
+  const filtered = allUsersCache.filter(u =>
+    (u.email || '').toLowerCase().includes(q) ||
+    (u.phone || '').toLowerCase().includes(q)
+  );
   renderClients(filtered);
 }
 
@@ -891,13 +944,14 @@ function renderClients(users) {
     return `<tr id="row-${u.uid}">
       <td><div class="client-email" title="${u.email||'—'}">${u.email||'—'}</div></td>
       <td>
-        ${u.phone
-          ? `<a class="btn-wa" style="padding:5px 9px;font-size:11px"
-               href="https://wa.me/${u.phone.replace(/\D/g,'')}" target="_blank" rel="noopener">
-               <svg width="11" height="11" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-               ${u.phone}
-             </a>`
-          : '<span style="color:var(--muted);font-size:11px">Sin teléfono</span>'}
+        <div class="phone-edit-wrap">
+          <input type="tel" class="phone-edit-inp" id="ph-${u.uid}"
+            value="${u.phone||''}" placeholder="Sin número"
+            onkeydown="if(event.key==='Enter') window.savePhone('${u.uid}')">
+          <button type="button" class="btn-save-phone"
+            onclick="window.savePhone('${u.uid}')">💾</button>
+          <span id="ph-ok-${u.uid}"></span>
+        </div>
       </td>
       <td>
         <select class="plan-select ${planCls}" id="ps-${u.uid}"
@@ -981,7 +1035,37 @@ async function updateClientPlan(uid, selectEl) {
   }
 }
 
-/* ════════════ EXPONER A WINDOW (necesario con type="module") ════════════ */
+/* ════════════ GUARDAR TELÉFONO DESDE ADMIN ════════════ */
+async function savePhone(uid) {
+  const inp    = document.getElementById('ph-' + uid);
+  const okEl   = document.getElementById('ph-ok-' + uid);
+  const newVal = (inp?.value || '').trim();
+  if (!inp) return;
+  inp.style.borderColor = 'var(--pborder)';
+  try {
+    await updateDoc(doc(db, 'users', uid), {
+      phone:     newVal || null,
+      updatedAt: serverTimestamp(),
+    });
+    // Actualizar cache
+    const idx = allUsersCache.findIndex(u => u.uid === uid);
+    if (idx >= 0) allUsersCache[idx].phone = newVal || null;
+    // Feedback visual
+    inp.style.borderColor = 'rgba(0,255,136,.5)';
+    if (okEl) {
+      okEl.innerHTML = '<span class="phone-saved">✓</span>';
+      setTimeout(() => {
+        okEl.innerHTML = '';
+        inp.style.borderColor = '';
+      }, 2500);
+    }
+  } catch(err) {
+    inp.style.borderColor = 'var(--dborder)';
+    if (okEl) okEl.innerHTML = `<span style="color:var(--danger);font-size:11px">Error</span>`;
+  }
+}
+
+/* ════════════ EXPONER A WINDOW ════════════ */
 window.doLogin          = doLogin;
 window.doLogout         = doLogout;
 window.setTier          = setTier;
@@ -993,6 +1077,8 @@ window.switchAdminTab   = switchAdminTab;
 window.loadClients      = loadClients;
 window.updateClientPlan = updateClientPlan;
 window.applyFilter      = applyFilter;
+window.searchClients    = searchClients;
+window.savePhone        = savePhone;
 </script>
 </body>
 </html>
