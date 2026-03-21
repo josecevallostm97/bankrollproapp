@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BankrollPro — Machine Learning Sports</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#06101f;--bg2:#0c1d35;--bg3:#102040;
+  --glass:rgba(255,255,255,0.05);--glass2:rgba(255,255,255,0.09);
+  --border:rgba(255,255,255,0.09);--border2:rgba(255,255,255,0.16);
+  --rookie:#00ff88;--rdim:rgba(0,255,136,.13);--rborder:rgba(0,255,136,.3);
+  --pro:#4d9fff;--pdim:rgba(77,159,255,.13);--pborder:rgba(77,159,255,.32);
+  --elite:#ffd700;--edim:rgba(255,215,0,.11);--eborder:rgba(255,215,0,.3);
+  --danger:#ff4757;--ddim:rgba(255,71,87,.13);--dborder:rgba(255,71,87,.32);
+  --warn:#ff9f43;
+  --text:#dde6f8;--muted:#5e718c;--muted2:#8294ab;
+  --f:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif;
+  --mono:'SFMono-Regular','Consolas','Liberation Mono',monospace;
+  --rad:14px;--rad-lg:20px;--rad-sm:9px;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--f);font-size:15px;line-height:1.5;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+
+/* BG MESH */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 70% 55% at 10% 0%,rgba(77,159,255,.1),transparent 65%),
+    radial-gradient(ellipse 55% 50% at 90% 95%,rgba(255,215,0,.08),transparent 65%),
+    radial-gradient(ellipse 40% 40% at 55% 50%,rgba(0,255,136,.05),transparent 60%)}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size:60px 60px}
+
+/* VIEWS */
+.view{display:none;position:relative;z-index:1;min-height:100vh}
+.view.active{display:block}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:200;backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+  border-bottom:1px solid var(--border);padding:14px 28px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  background:rgba(6,16,31,.78)}
+.brand{font-size:22px;font-weight:900;letter-spacing:-.035em;cursor:pointer;color:var(--text)}
+.brand span{background:linear-gradient(135deg,var(--pro),#a0c9ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nav-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 22px;border-radius:var(--rad-sm);font-family:var(--f);font-weight:700;
+  font-size:14px;cursor:pointer;border:none;transition:transform .18s,filter .18s,opacity .18s;
+  white-space:nowrap;text-decoration:none;line-height:1}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+.btn-r{background:linear-gradient(135deg,#00c868,#00ff88);color:#01150a;box-shadow:0 4px 22px rgba(0,255,136,.28)}
+.btn-p{background:linear-gradient(135deg,#1a73db,#4d9fff);color:#fff;box-shadow:0 4px 22px rgba(77,159,255,.32)}
+.btn-e{background:linear-gradient(135deg,#c89800,#ffd700);color:#1a0e00;box-shadow:0 4px 22px rgba(255,215,0,.28)}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text)}
+.btn-ghost:hover{background:var(--glass2)}
+.btn-sm{padding:8px 16px;font-size:13px;border-radius:8px}
+.btn-xs{padding:6px 12px;font-size:12px;border-radius:7px}
+.btn-full{width:100%}
+
+/* TAGS */
+.tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;
+  border-radius:7px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.tag-r{background:var(--rdim);color:var(--rookie);border:1px solid var(--rborder)}
+.tag-p{background:var(--pdim);color:var(--pro);border:1px solid var(--pborder)}
+.tag-e{background:var(--edim);color:var(--elite);border:1px solid var(--eborder)}
+.tag-live{background:var(--ddim);color:var(--danger);border:1px solid var(--dborder);animation:blink 1.6s ease-in-out infinite}
+.tag-won{background:rgba(0,255,136,.1);color:var(--rookie);border:1px solid rgba(0,255,136,.25)}
+.tag-lost{background:var(--ddim);color:var(--danger);border:1px solid var(--dborder)}
+
+/* INPUTS */
+.inp{background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:10px;
+  color:var(--text);font-family:var(--f);font-size:15px;padding:11px 14px;
+  outline:none;transition:border-color .2s,background .2s;width:100%}
+.inp:focus{border-color:rgba(77,159,255,.55);background:rgba(77,159,255,.05)}
+
+/* GLASS CARD */
+.card{background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--border);border-radius:var(--rad-lg)}
+
+/* ANIM */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+.au{animation:fadeUp .4s cubic-bezier(.16,1,.3,1) both}
+.au1{animation-delay:.07s}.au2{animation-delay:.14s}.au3{animation-delay:.21s}
+.ad{animation:fadeDown .3s ease both}
+
+/* ═══════════════════════ LANDING ═══════════════════════ */
+#v-landing .hero{padding:100px 24px 64px;text-align:center;max-width:880px;margin:0 auto}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 18px;border-radius:99px;
+  background:var(--pdim);border:1px solid var(--pborder);color:var(--pro);
+  font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:26px}
+#v-landing h1{font-size:clamp(34px,6.5vw,72px);font-weight:900;line-height:1.03;
+  letter-spacing:-.035em;margin-bottom:20px;
+  background:linear-gradient(135deg,#fff 0%,#b0ccff 42%,#ffd700 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:17px;color:var(--muted2);line-height:1.75;max-width:560px;margin:0 auto 52px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);max-width:680px;
+  margin:0 auto;border-radius:16px;overflow:hidden;border:1px solid var(--border)}
+.stat{padding:20px 12px;text-align:center;background:var(--glass);border-right:1px solid var(--border)}
+.stat:last-child{border-right:none}
+.stat-v{font-size:23px;font-weight:900;font-family:var(--mono);margin-bottom:4px}
+.stat-l{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+
+/* BILLING */
+.billing{text-align:center;padding:0 24px 40px}
+.billing h2{font-size:28px;font-weight:800;margin-bottom:8px;letter-spacing:-.02em}
+.billing p{color:var(--muted2);margin-bottom:22px}
+.toggle{display:inline-flex;background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:99px;padding:4px;gap:3px}
+.tgl-btn{padding:9px 22px;border-radius:99px;font-family:var(--f);font-size:13px;font-weight:700;
+  cursor:pointer;border:none;background:transparent;color:var(--muted2);transition:all .2s}
+.tgl-btn.on{background:var(--pro);color:#fff;box-shadow:0 2px 14px rgba(77,159,255,.4)}
+.save-badge{background:rgba(0,255,136,.18);color:var(--rookie);font-size:11px;
+  padding:2px 8px;border-radius:5px;font-weight:700;vertical-align:middle;margin-left:5px}
+
+/* PRICING GRID */
+.pricing{max-width:1040px;margin:0 auto;padding:0 24px 80px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px;align-items:start}
+.pc{border-radius:22px;padding:30px;display:flex;flex-direction:column;gap:20px;
+  transition:transform .25s;position:relative;overflow:hidden}
+.pc:hover{transform:translateY(-8px)}
+.pc-r{background:rgba(0,255,136,.04);border:1px solid var(--rborder)}
+.pc-p{background:rgba(77,159,255,.06);border:1px solid var(--pborder)}
+.pc-e{background:rgba(255,215,0,.04);border:1px solid var(--eborder)}
+.popular-ribbon{position:absolute;top:16px;right:-38px;background:var(--pro);color:#fff;
+  font-size:10px;font-weight:800;letter-spacing:.1em;padding:5px 52px;transform:rotate(45deg)}
+.plan-icon{font-size:36px}
+.plan-name{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-top:2px}
+.price-row{display:flex;align-items:baseline;gap:6px}
+.price-big{font-size:52px;font-weight:900;font-family:var(--mono);line-height:1}
+.price-per{font-size:14px;color:var(--muted2)}
+.annual-note{font-size:12px;color:var(--muted);padding:6px 12px;
+  background:rgba(255,255,255,.04);border-radius:8px;text-align:center}
+.feat-list{list-style:none;display:flex;flex-direction:column;gap:10px;flex:1}
+.feat-list li{display:flex;gap:10px;font-size:13.5px;color:rgba(255,255,255,.82);line-height:1.45}
+.chk{flex-shrink:0;width:18px;height:18px;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;font-size:10px;margin-top:1px}
+.chk-r{background:var(--rdim);color:var(--rookie)}
+.chk-p{background:var(--pdim);color:var(--pro)}
+.chk-e{background:var(--edim);color:var(--elite)}
+
+/* ═══════════════════════ ONBOARDING ═══════════════════════ */
+#v-onboarding .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.ob-card{max-width:490px;width:100%;padding:48px 40px;border-radius:24px;text-align:center}
+.ob-title{font-size:27px;font-weight:800;letter-spacing:-.025em;margin:16px 0 10px}
+.ob-sub{color:var(--muted2);font-size:15px;line-height:1.7;margin-bottom:28px}
+.dollar-wrap{position:relative;margin-bottom:14px}
+.dollar-sym{position:absolute;left:15px;top:50%;transform:translateY(-50%);
+  font-family:var(--mono);font-size:20px;font-weight:700;color:var(--muted2)}
+.dollar-inp{padding-left:36px!important;height:58px;font-family:var(--mono)!important;
+  font-size:24px!important;font-weight:700!important}
+.hint-box{padding:14px 16px;border-radius:10px;background:var(--pdim);border:1px solid var(--pborder);
+  font-size:13px;color:var(--muted2);margin-bottom:22px;text-align:left;line-height:1.9;display:none}
+
+/* ═══════════════════════ DASHBOARD ═══════════════════════ */
+.dash{max-width:1260px;margin:0 auto;padding:24px}
+
+/* STOP-LOSS BANNER */
+.sl-banner{position:sticky;top:0;z-index:300;padding:16px 28px;
+  background:linear-gradient(135deg,rgba(152,8,8,.97),rgba(214,24,24,.96));
+  backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,71,87,.45);
+  display:none;align-items:center;gap:16px;flex-wrap:wrap}
+.sl-banner.show{display:flex}
+.sl-icon{font-size:28px;flex-shrink:0}
+.sl-msg{flex:1;min-width:180px}
+.sl-title{font-size:15px;font-weight:800;margin-bottom:2px;line-height:1.35}
+.sl-sub{font-size:13px;opacity:.88}
+.sl-amt{font-family:var(--mono);font-size:14px;font-weight:700;padding:6px 14px;
+  border-radius:8px;background:rgba(255,255,255,.15);white-space:nowrap}
+
+/* BANKROLL CARD */
+.bk-card{padding:26px 30px;border-radius:20px;display:flex;flex-wrap:wrap;gap:22px;
+  align-items:flex-start;margin-bottom:20px}
+.bk-lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:7px}
+.bk-num{font-size:50px;font-weight:900;font-family:var(--mono);line-height:1;transition:color .4s}
+.bk-stats{display:flex;gap:24px;flex-wrap:wrap;margin-left:auto;align-items:flex-start}
+.bk-s .sv{font-size:19px;font-weight:700;font-family:var(--mono)}
+.bk-s .sl{font-size:11px;color:var(--muted);margin-top:2px}
+.risk-wrap{width:100%;margin-top:6px}
+.risk-hd{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px}
+.risk-track{height:7px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.risk-bar{height:100%;border-radius:99px;transition:width .5s ease,background .4s}
+
+/* CLINIC BAR */
+.clinic{padding:18px 22px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(255,215,0,.09),rgba(255,215,0,.03));
+  border:1px solid var(--eborder);display:flex;align-items:center;
+  justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.clinic-label{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--elite);
+  text-transform:uppercase;margin-bottom:4px}
+.clinic-t{font-size:16px;font-weight:800}
+.clinic-s{font-size:13px;color:var(--muted2);margin-top:2px}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--glass);
+  border:1px solid var(--border);border-radius:12px;padding:4px;
+  width:fit-content;flex-wrap:wrap}
+.tab{padding:9px 20px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;
+  border:none;background:transparent;color:var(--muted);transition:all .2s;
+  font-family:var(--f);white-space:nowrap}
+.tab.on{background:rgba(255,255,255,.09);color:var(--text)}
+.tab.locked{opacity:.38;cursor:not-allowed}
+
+/* PICKS GRID */
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:15px}
+
+/* PICK CARD */
+.pk{padding:20px;border-radius:15px;display:flex;flex-direction:column;gap:13px;
+  background:var(--glass);border:1px solid var(--border);transition:transform .2s,border-color .3s,background .3s}
+.pk:hover{transform:translateY(-3px)}
+.pk.won{border-color:rgba(0,255,136,.32)!important;background:rgba(0,255,136,.04)!important}
+.pk.lost{border-color:rgba(255,71,87,.32)!important;background:rgba(255,71,87,.04)!important}
+.pk-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pk-league{font-size:11px;color:var(--muted);margin-bottom:2px}
+.pk-match{font-size:14px;font-weight:700;line-height:1.4}
+.pk-pred{padding:10px 13px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
+.pk-pred-lbl{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.pk-pred-val{font-size:14px;font-weight:700;color:var(--pro)}
+.pk-meta{display:flex;align-items:center;gap:10px}
+.odds{font-size:13px;font-weight:700;font-family:var(--mono);padding:4px 10px;
+  border-radius:7px;background:var(--edim);color:var(--elite);border:1px solid var(--eborder);flex-shrink:0}
+.cbar{flex:1;height:5px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.cfill{height:100%;border-radius:99px}
+.cpct{font-size:12px;font-weight:700;color:var(--muted2);flex-shrink:0}
+
+/* STAKE BOX */
+.sk-box{padding:12px 14px;border-radius:9px;background:rgba(255,255,255,.03);
+  border:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.sk-lbl{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px}
+.sk-row{display:flex;align-items:center;gap:8px}
+.sk-pct{width:66px;background:rgba(255,255,255,.07);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:15px;
+  font-weight:700;padding:7px 6px;text-align:center;outline:none;transition:border-color .2s;
+  -moz-appearance:textfield}
+.sk-pct::-webkit-outer-spin-button,.sk-pct::-webkit-inner-spin-button{-webkit-appearance:none}
+.sk-pct:focus{border-color:var(--pborder)}
+.sk-pct:disabled{opacity:.35;cursor:not-allowed}
+.sk-eq{color:var(--muted);font-size:13px}
+.sk-usd{font-family:var(--mono);font-size:17px;font-weight:700;color:var(--pro)}
+.sk-pot{margin-left:auto;text-align:right;flex-shrink:0}
+.sk-pot-l{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;margin-bottom:3px}
+.sk-pot-v{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--rookie)}
+
+/* PICK ACTION BTNS */
+.pk-acts{display:flex;gap:8px}
+.bw{flex:1;background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.25);
+  color:var(--rookie);border-radius:9px;padding:10px;cursor:pointer;font-family:var(--f);
+  font-size:13px;font-weight:700;transition:all .2s}
+.bw:hover{background:rgba(0,255,136,.2)}
+.bw:disabled,.bl:disabled{opacity:.3;cursor:not-allowed}
+.bl{flex:1;background:rgba(255,71,87,.09);border:1px solid rgba(255,71,87,.22);
+  color:var(--danger);border-radius:9px;padding:10px;cursor:pointer;font-family:var(--f);
+  font-size:13px;font-weight:700;transition:all .2s}
+.bl:hover{background:rgba(255,71,87,.2)}
+.pk-result{text-align:center;font-size:13px;padding:10px;border-radius:9px;
+  background:rgba(255,255,255,.03);color:var(--muted2)}
+.pk-blocked{text-align:center;font-size:13px;padding:10px;border-radius:9px;
+  background:rgba(255,71,87,.08);border:1px solid rgba(255,71,87,.2);color:var(--danger)}
+.up-strip{padding:10px 14px;border-radius:9px;background:var(--pdim);border:1px solid var(--pborder);
+  font-size:13px;color:var(--muted2)}
+
+/* LOCKED OVERLAY */
+.lock-wrap{position:relative;margin-top:16px;min-height:360px}
+.lock-blur{filter:blur(9px);pointer-events:none;user-select:none}
+.lock-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:16px;background:rgba(6,16,31,.25);
+  backdrop-filter:blur(1px);border-radius:12px;padding:24px;text-align:center}
+.lock-icon{font-size:46px}
+.lock-t{font-size:20px;font-weight:800}
+.lock-s{font-size:14px;color:var(--muted2);max-width:300px;line-height:1.6}
+
+/* CHART AREA */
+.chart-card{padding:26px;border-radius:20px;margin-bottom:22px}
+.chart-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+.chart-val{font-size:32px;font-weight:900;font-family:var(--mono);line-height:1}
+.chart-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 13px;
+  border-radius:99px;font-size:13px;font-weight:700;margin-top:8px}
+.chart-canvas{width:100%;height:220px;display:block}
+
+/* PARLAYS */
+.prl{padding:20px;border-radius:14px;border:1px solid var(--eborder);
+  background:rgba(255,215,0,.03);margin-bottom:12px;transition:transform .2s}
+.prl:hover{transform:translateY(-2px)}
+.prl-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px;flex-wrap:wrap}
+.prl-name{font-size:16px;font-weight:800}
+.prl-conf{font-size:12px;color:var(--muted2);margin-top:2px}
+.prl-mets{display:flex;gap:20px}
+.prl-mv{font-size:22px;font-weight:900;font-family:var(--mono)}
+.prl-ml{font-size:11px;color:var(--muted)}
+.prl-tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.prl-tag{padding:4px 11px;border-radius:7px;background:var(--edim);color:var(--elite);
+  border:1px solid var(--eborder);font-size:12px;font-weight:600}
+.prl-ft{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:9px;
+  background:rgba(255,255,255,.03);border:1px solid var(--border);flex-wrap:wrap}
+
+/* INFO BOX */
+.info-box{padding:12px 16px;border-radius:10px;font-size:13px;margin-bottom:16px;line-height:1.7}
+.info-r{background:rgba(0,255,136,.05);border:1px solid rgba(0,255,136,.15);color:var(--muted2)}
+.info-e{background:var(--edim);border:1px solid var(--eborder);color:var(--muted2)}
+
+/* WA FAB */
+.wa{position:fixed;bottom:26px;right:26px;z-index:9999;width:58px;height:58px;
+  border-radius:50%;background:linear-gradient(135deg,#0d7a6b,#25d366);
+  display:flex;align-items:center;justify-content:center;text-decoration:none;
+  box-shadow:0 6px 28px rgba(37,211,102,.5);transition:transform .2s,box-shadow .2s}
+.wa:hover{transform:scale(1.12);box-shadow:0 10px 36px rgba(37,211,102,.7)}
+
+/* RESPONSIVE */
+@media(max-width:660px){
+  .nav{padding:12px 16px}
+  #v-landing .hero{padding:68px 16px 48px}
+  #v-landing h1{font-size:32px}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .stat:nth-child(2){border-right:none}
+  .stat:nth-child(3){border-top:1px solid var(--border)}
+  .stat:nth-child(4){border-top:1px solid var(--border);border-right:none}
+  .pricing{grid-template-columns:1fr;padding:0 16px 64px}
+  .ob-card{padding:32px 18px}
+  .dash{padding:14px}
+  .bk-card{padding:18px 20px}
+  .bk-num{font-size:38px}
+  .pg{grid-template-columns:1fr}
+  .nav-cta-btn{display:none!important}
+}
+
+/* HERO CTA — visible en todos los dispositivos */
+.hero-cta-row{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:36px}
+.hero-cta-hint{font-size:13px;color:var(--muted);margin:0}
+.hero-cta-hint span{color:var(--rookie);font-weight:700}
+
+/* Botón sticky en móvil que flota sobre el scroll */
+.sticky-plans-btn{display:none;position:fixed;bottom:96px;left:50%;
+  transform:translateX(-50%);z-index:500;white-space:nowrap;
+  box-shadow:0 8px 32px rgba(77,159,255,.45)}
+@media(max-width:660px){
+  .sticky-plans-btn{display:inline-flex}
+  .hero-cta-row .btn{width:100%;max-width:340px;justify-content:center}
+}
+
+/* SECTION SPACING */
+.section{padding:0 0 16px}
+
+/* ═══════════ HOW IT WORKS ═══════════ */
+.hiw{max-width:1040px;margin:0 auto;padding:0 24px 80px}
+.hiw-label{text-align:center;font-size:11px;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--pro);margin-bottom:14px}
+.hiw-title{text-align:center;font-size:clamp(22px,3.5vw,34px);font-weight:800;
+  letter-spacing:-.025em;margin-bottom:10px}
+.hiw-sub{text-align:center;color:var(--muted2);font-size:15px;max-width:520px;
+  margin:0 auto 52px;line-height:1.7}
+.hiw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.hiw-card{border-radius:20px;padding:32px 28px;display:flex;flex-direction:column;gap:20px;
+  position:relative;overflow:hidden;transition:transform .25s}
+.hiw-card:hover{transform:translateY(-6px)}
+.hiw-card::before{content:'';position:absolute;inset:0;border-radius:20px;opacity:.06;pointer-events:none}
+.hiw-c1{background:rgba(77,159,255,.05);border:1px solid var(--pborder)}
+.hiw-c2{background:rgba(0,255,136,.05);border:1px solid var(--rborder)}
+.hiw-c3{background:rgba(255,215,0,.04);border:1px solid var(--eborder)}
+.hiw-num{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  font-family:var(--mono);margin-bottom:2px}
+.hiw-icon-wrap{width:56px;height:56px;border-radius:16px;display:flex;
+  align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.hiw-icon-p{background:var(--pdim);border:1px solid var(--pborder)}
+.hiw-icon-r{background:var(--rdim);border:1px solid var(--rborder)}
+.hiw-icon-e{background:var(--edim);border:1px solid var(--eborder)}
+.hiw-card-title{font-size:18px;font-weight:800;letter-spacing:-.015em;margin-bottom:6px}
+.hiw-card-body{font-size:14px;color:var(--muted2);line-height:1.7;flex:1}
+.hiw-stat-row{display:flex;gap:16px;margin-top:4px}
+.hiw-mini-stat{text-align:center;flex:1;padding:10px 8px;border-radius:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border)}
+.hiw-mini-val{font-size:17px;font-weight:900;font-family:var(--mono)}
+.hiw-mini-lbl{font-size:10px;color:var(--muted);margin-top:2px;font-weight:600}
+.hiw-divider{width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent);
+  margin:0 24px 80px}
+
+/* ═══════════ FOOTER ═══════════ */
+.footer{border-top:1px solid var(--border);padding:32px 28px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;
+  background:rgba(6,16,31,.6);backdrop-filter:blur(16px)}
+.footer-brand{font-size:18px;font-weight:900;letter-spacing:-.03em;color:var(--text)}
+.footer-brand span{background:linear-gradient(135deg,var(--pro),#a0c9ff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.footer-copy{font-size:13px;color:var(--muted);line-height:1.6;text-align:center}
+.footer-copy strong{color:var(--muted2);font-weight:600}
+.footer-links{display:flex;gap:18px;align-items:center}
+.footer-link{font-size:13px;color:var(--muted);text-decoration:none;transition:color .2s}
+.footer-link:hover{color:var(--text)}
+
+/* ═══════════ ELITE ADVANCED P&L ═══════════ */
+.adv-kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:22px}
+.adv-kpi{padding:18px 20px;border-radius:14px;border:1px solid var(--eborder);
+  background:rgba(255,215,0,.04)}
+.adv-kpi-lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:7px}
+.adv-kpi-val{font-size:26px;font-weight:900;font-family:var(--mono);line-height:1}
+.adv-kpi-sub{font-size:11px;color:var(--muted2);margin-top:4px}
+.sport-chart-wrap{padding:24px;border-radius:18px;margin-top:22px}
+.sport-chart-title{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:20px}
+.sport-bars{display:flex;flex-direction:column;gap:13px}
+.sport-row{display:flex;align-items:center;gap:14px}
+.sport-name{font-size:13px;font-weight:600;width:130px;flex-shrink:0;color:var(--muted2)}
+.sport-track{flex:1;height:10px;background:rgba(255,255,255,.05);border-radius:99px;overflow:hidden}
+.sport-fill{height:100%;border-radius:99px;transition:width .8s cubic-bezier(.16,1,.3,1)}
+.sport-pct{font-size:12px;font-weight:700;font-family:var(--mono);width:44px;
+  text-align:right;flex-shrink:0;color:var(--text)}
+.sport-roi{font-size:12px;font-weight:700;font-family:var(--mono);width:52px;
+  text-align:right;flex-shrink:0}
+.elite-badge-row{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.elite-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;
+  border-radius:7px;background:var(--edim);color:var(--elite);border:1px solid var(--eborder);
+  font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+
+/* ═══════════ NAV CTA BUTTON (desktop) ═══════════ */
+.nav-cta{display:inline-flex;align-items:center;gap:7px;padding:9px 20px;
+  border-radius:99px;font-family:var(--f);font-weight:700;font-size:13px;
+  cursor:pointer;border:none;text-decoration:none;line-height:1;white-space:nowrap;
+  background:linear-gradient(135deg,#1a73db,#4d9fff);color:#fff;
+  box-shadow:0 3px 16px rgba(77,159,255,.35);transition:transform .18s,filter .18s}
+.nav-cta:hover{transform:translateY(-2px);filter:brightness(1.1)}
+
+/* ═══════════ HERO CTA (desktop visible, mobile visible) ═══════════ */
+.hero-cta-row{display:flex;flex-wrap:wrap;align-items:center;
+  justify-content:center;gap:14px;margin-top:36px}
+.hero-cta-hint{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+/* En móvil el CTA inline del hero se oculta porque el sticky lo reemplaza */
+@media(max-width:660px){
+  .hero-cta-desktop{display:none}
+}
+
+/* ═══════════ MOBILE STICKY CTA ═══════════ */
+html{scroll-behavior:smooth}
+#mobile-sticky-cta{
+  display:none;position:fixed;bottom:88px;left:50%;transform:translateX(-50%);
+  z-index:500;width:calc(100% - 32px);max-width:420px;
+  background:linear-gradient(135deg,#1a6cc5,#4d9fff);
+  border-radius:16px;box-shadow:0 8px 36px rgba(77,159,255,.5);
+  padding:14px 18px;align-items:center;justify-content:space-between;gap:12px;
+  border:1px solid rgba(255,255,255,.18);
+  transition:opacity .35s,transform .35s}
+#mobile-sticky-cta.hide{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(20px)}
+#mobile-sticky-cta.show{opacity:1;pointer-events:all;transform:translateX(-50%) translateY(0)}
+.msc-text{font-size:13px;font-weight:700;color:#fff;line-height:1.45}
+.msc-sub{font-size:11px;opacity:.82;font-weight:400;margin-top:1px}
+.msc-btn{background:#fff;color:#1a6cc5;border:none;border-radius:10px;
+  padding:10px 18px;font-family:var(--f);font-size:13px;font-weight:800;
+  cursor:pointer;white-space:nowrap;flex-shrink:0;transition:opacity .15s}
+.msc-btn:active{opacity:.8}
+@media(max-width:660px){
+  #mobile-sticky-cta{display:flex}
+  .hiw{padding:0 16px 60px}
+  .hiw-grid{grid-template-columns:1fr}
+  .footer{padding:24px 16px;flex-direction:column;text-align:center}
+  .footer-links{justify-content:center}
+  .adv-kpi-row{grid-template-columns:repeat(2,1fr)}
+}
+.auth-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;
+  justify-content:center;padding:20px;
+  background:radial-gradient(ellipse 80% 70% at 20% 10%,rgba(77,159,255,.13),transparent 60%),
+    radial-gradient(ellipse 60% 60% at 80% 90%,rgba(255,215,0,.09),transparent 60%),
+    rgba(6,16,31,.97)}
+.auth-loading{display:flex;flex-direction:column;align-items:center;gap:18px}
+.auth-spinner{width:44px;height:44px;border-radius:50%;
+  border:3px solid rgba(77,159,255,.2);border-top-color:var(--pro);
+  animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.auth-loading-text{font-size:15px;color:var(--muted2);font-weight:600}
+.auth-card{width:100%;max-width:440px;padding:44px 40px;border-radius:24px;
+  background:rgba(255,255,255,.05);border:1px solid var(--border2);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  animation:fadeUp .4s cubic-bezier(.16,1,.3,1) both}
+.auth-brand{font-size:28px;font-weight:900;letter-spacing:-.03em;
+  margin-bottom:6px;text-align:center}
+.auth-brand span{background:linear-gradient(135deg,var(--pro),#a0c9ff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.auth-brand-sub{text-align:center;font-size:13px;color:var(--muted);
+  margin-bottom:30px;line-height:1.5}
+.auth-tabs{display:flex;background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:99px;padding:4px;gap:3px;margin-bottom:26px}
+.auth-tab{flex:1;padding:9px;border-radius:99px;font-family:var(--f);font-size:13px;
+  font-weight:700;cursor:pointer;border:none;background:transparent;
+  color:var(--muted2);transition:all .22s;text-align:center}
+.auth-tab.on{background:var(--pro);color:#fff;box-shadow:0 2px 12px rgba(77,159,255,.38)}
+.auth-error{padding:11px 14px;border-radius:9px;background:var(--ddim);
+  border:1px solid var(--dborder);color:var(--danger);font-size:13px;
+  margin-bottom:14px;line-height:1.5}
+.auth-input-wrap{margin-bottom:12px}
+.auth-divider{height:1px;background:var(--border);margin:20px 0}
+.auth-footer-note{text-align:center;font-size:11px;color:var(--muted);
+  margin-top:18px;line-height:1.6}
+
+/* NAV USER INFO */
+.nav-user{display:none;align-items:center;gap:10px;flex-wrap:wrap}
+.nav-user.show{display:flex}
+.nav-email{font-size:11px;color:var(--muted);max-width:160px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+@media(max-width:660px){
+  .auth-card{padding:32px 22px}
+  .nav-email{display:none}
+}
+
+/* ═══════════ MOBILE HERO CTA ═══════════ */
+.hero-mobile-cta{display:none;flex-direction:column;align-items:center;gap:10px;margin-top:32px}
+.hero-mobile-cta-hint{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+html{scroll-behavior:smooth}
+.mobile-sticky-cta{display:none}
+
+@media(max-width:660px){
+  .hero-mobile-cta{display:flex}
+  .mobile-sticky-cta{
+    display:flex!important;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+    z-index:500;width:calc(100% - 32px);max-width:400px;
+    background:linear-gradient(135deg,#1a73db,#4d9fff);
+    border-radius:14px;box-shadow:0 8px 32px rgba(77,159,255,.45);
+    padding:14px 20px;align-items:center;justify-content:space-between;gap:12px;
+    border:1px solid rgba(255,255,255,.15)}
+  .mobile-sticky-cta-text{font-size:13px;font-weight:700;color:#fff;line-height:1.4}
+  .mobile-sticky-cta-sub{font-size:11px;opacity:.8;font-weight:400}
+  .mobile-sticky-cta-btn{background:#fff;color:#1a73db;border:none;border-radius:9px;
+    padding:10px 18px;font-family:var(--f);font-size:13px;font-weight:800;cursor:pointer;
+    white-space:nowrap;flex-shrink:0;transition:opacity .2s}
+  .mobile-sticky-cta-btn:active{opacity:.85}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ AUTH OVERLAY ═══════════ -->
+<div id="auth-overlay" class="auth-overlay">
+  <!-- Spinner mientras Firebase verifica sesión -->
+  <div id="auth-loading" class="auth-loading">
+    <div class="auth-spinner"></div>
+    <div class="auth-loading-text">Conectando con BankrollPro...</div>
+  </div>
+  <!-- Tarjeta de Login / Registro -->
+  <div id="auth-card" class="auth-card" style="display:none">
+    <div class="auth-brand">Bankroll<span>Pro</span></div>
+    <p class="auth-brand-sub">Plataforma de pronósticos con Machine Learning<br>por JC Tech Partners</p>
+    <div class="auth-tabs">
+      <button class="auth-tab on" id="tab-login"    onclick="authTab('login')">Ingresar</button>
+      <button class="auth-tab"   id="tab-register"  onclick="authTab('register')">Registrarse</button>
+    </div>
+    <div id="auth-error" class="auth-error" style="display:none"></div>
+    <div class="auth-input-wrap">
+      <input type="email"    class="inp" id="auth-email"  placeholder="correo@ejemplo.com">
+    </div>
+    <div class="auth-input-wrap">
+      <input type="password" class="inp" id="auth-pass"   placeholder="Contraseña (mín. 6 caracteres)">
+    </div>
+    <div class="auth-input-wrap" id="auth-pass2-wrap" style="display:none">
+      <input type="password" class="inp" id="auth-pass2"  placeholder="Confirmar contraseña">
+    </div>
+    <button class="btn btn-p btn-full" id="auth-btn" onclick="handleAuth()"
+      style="height:50px;font-size:15px;margin-top:6px">
+      Ingresar a BankrollPro
+    </button>
+    <div class="auth-footer-note">
+      © 2026 BankrollPro · Desarrollado por <strong style="color:var(--muted2)">JC Tech Partners</strong>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ VIEW: LANDING ═══════════ -->
+<div id="v-landing" class="view active">
+  <nav class="nav">
+    <div class="brand" onclick="goLanding()">Bankroll<span>Pro</span></div>
+    <div class="nav-right">
+      <div class="nav-user" id="nav-user-landing">
+        <span class="nav-email" id="nav-email-landing"></span>
+        <button class="btn btn-ghost btn-sm" onclick="handleLogout()">Cerrar sesión</button>
+      </div>
+      <!-- Botón "Ver planes" siempre visible en desktop, oculto en móvil (tiene sticky) -->
+      <a href="#planes" class="btn btn-p btn-sm nav-cta-btn" id="nav-cta"
+        style="font-weight:700;letter-spacing:-.01em">
+        Ver planes →
+      </a>
+    </div>
+  </nav>
+
+  <!-- Botón flotante sticky solo en móvil -->
+  <a href="#planes" class="btn btn-p sticky-plans-btn" id="sticky-btn"
+    style="font-size:15px;height:50px;padding:0 28px;border-radius:14px">
+    🎯 Ver planes y precios
+  </a>
+
+  <!-- HERO -->
+  <div class="hero au">
+    <div class="eyebrow">✅ Pronósticos del día — actualizados en tiempo real</div>
+    <h1>Gana más en tus apuestas<br>con ayuda de inteligencia artificial</h1>
+    <p class="hero-sub">Cada día te decimos <strong style="color:var(--text)">exactamente en qué partido apostar</strong>, cuánto dinero arriesgar y cuándo parar. Sin experiencia previa. Sin complicaciones.</p>
+    <div class="stats-row">
+      <div class="stat"><div class="stat-v" style="color:var(--rookie)">87.3%</div><div class="stat-l">Pronósticos acertados</div></div>
+      <div class="stat"><div class="stat-v" style="color:var(--elite)">$1.24M</div><div class="stat-l">Ganado por usuarios</div></div>
+      <div class="stat"><div class="stat-v" style="color:var(--pro)">15,400+</div><div class="stat-l">Personas activas</div></div>
+      <div class="stat"><div class="stat-v" style="color:var(--warn)">4.8 ★</div><div class="stat-l">Valoración</div></div>
+    </div>
+    <!-- CTA visible en todos los dispositivos -->
+    <div class="hero-cta-row">
+      <a href="#planes" class="btn btn-p" style="font-size:16px;height:54px;padding:0 36px;border-radius:14px">
+        🎯 Elegir mi plan ahora
+      </a>
+      <p class="hero-cta-hint">Empieza <span>gratis</span> · Sin tarjeta · Cancela cuando quieras</p>
+    </div>
+  </div>
+
+  <!-- ¿CÓMO FUNCIONA? -->
+  <div class="hiw">
+    <div class="hiw-label">Así de simple funciona</div>
+    <h2 class="hiw-title">¿Cómo te ayudamos a ganar?</h2>
+    <p class="hiw-sub">No necesitas saber de apuestas. Nosotros analizamos los partidos por ti y te decimos exactamente qué hacer. Tú solo sigues las instrucciones.</p>
+    <div class="hiw-grid">
+
+      <!-- BLOQUE 1 -->
+      <div class="hiw-card hiw-c1 au">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div class="hiw-icon-wrap hiw-icon-p">🧠</div>
+          <div>
+            <div class="hiw-num" style="color:var(--pro)">01 — ANÁLISIS</div>
+            <div class="hiw-card-title">La IA estudia los partidos por ti</div>
+          </div>
+        </div>
+        <div class="hiw-card-body">
+          Nuestra inteligencia artificial revisa <strong style="color:var(--text)">más de 200 datos por partido</strong> antes de darte un pronóstico: el rendimiento reciente de cada equipo, los jugadores lesionados, el historial entre ellos y mucho más. Todo para que tú tengas la mejor información.
+        </div>
+        <div class="hiw-stat-row">
+          <div class="hiw-mini-stat">
+            <div class="hiw-mini-val" style="color:var(--pro)">200+</div>
+            <div class="hiw-mini-lbl">Datos analizados</div>
+          </div>
+          <div class="hiw-mini-stat">
+            <div class="hiw-mini-val" style="color:var(--pro)">Diario</div>
+            <div class="hiw-mini-lbl">Pronósticos frescos</div>
+          </div>
+          <div class="hiw-mini-stat">
+            <div class="hiw-mini-val" style="color:var(--pro)">87%</div>
+            <div class="hiw-mini-lbl">Aciertos promedio</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOQUE 2 -->
+      <div class="hiw-card hiw-c2 au au1">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div class="hiw-icon-wrap hiw-icon-r">🛡️</div>
+          <div>
+            <div class="hiw-num" style="color:var(--rookie)">02 — PROTECCIÓN</div>
+            <div class="hiw-card-title">Te decimos cuánto apostar y cuándo parar</div>
+          </div>
+        </div>
+        <div class="hiw-card-body">
+          Uno de los mayores errores es apostar demasiado en un solo partido. Nosotros te indicamos <strong style="color:var(--text)">exactamente cuánto dinero poner en cada jugada</strong>, siempre una cantidad pequeña y controlada. Y si el día no va bien, el sistema te avisa automáticamente para que no pierdas más.
+        </div>
+        <div class="hiw-stat-row">
+          <div class="hiw-mini-stat">
+            <div class="hiw-mini-val" style="color:var(--rookie)">Máx 10%</div>
+            <div class="hiw-mini-lbl">Pérdida diaria permitida</div>
+          </div>
+          <div class="hiw-mini-stat">
+            <div class="hiw-mini-val" style="color:var(--rookie)">2–5%</div>
+            <div class="hiw-mini-lbl">Apuesta por partido</div>
+          </div>
+          <div class="hiw-mini-stat">
+            <div class="hiw-mini-val" style="color:var(--rookie)">Auto</div>
+            <div class="hiw-mini-lbl">Alerta de parada</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOQUE 3 -->
+      <div class="hiw-card hiw-c3 au au2">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div class="hiw-icon-wrap hiw-icon-e">📈</div>
+          <div>
+            <div class="hiw-num" style="color:var(--elite)">03 — RESULTADOS</div>
+            <div class="hiw-card-title">Tu dinero crece poco a poco, de forma segura</div>
+          </div>
+        </div>
+        <div class="hiw-card-body">
+          No prometemos hacerte millonario de la noche a la mañana. Lo que sí hacemos es ayudarte a <strong style="color:var(--text)">crecer tu dinero de forma constante y ordenada</strong>, mes a mes. Con pequeñas ganancias repetidas, el resultado al final del año es muy significativo.
+        </div>
+        <div class="hiw-stat-row">
+          <div class="hiw-mini-stat">
+            <div class="hiw-mini-val" style="color:var(--elite)">+8%</div>
+            <div class="hiw-mini-lbl">Ganancia mensual prom.</div>
+          </div>
+          <div class="hiw-mini-stat">
+            <div class="hiw-mini-val" style="color:var(--elite)">Bajo</div>
+            <div class="hiw-mini-lbl">Riesgo controlado</div>
+          </div>
+          <div class="hiw-mini-stat">
+            <div class="hiw-mini-val" style="color:var(--elite)">6m</div>
+            <div class="hiw-mini-lbl">Para doblar tu dinero</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <div class="hiw-divider"></div>
+
+  <!-- BILLING TOGGLE -->
+  <div class="billing" id="planes">
+    <h2>¿Cuánto quieres invertir?</h2>
+    <p>Empieza gratis y sube de plan cuando quieras. Sin compromisos.</p>
+    <div class="toggle">
+      <button class="tgl-btn on" id="tgl-m" onclick="setBilling('monthly')">Pago mensual</button>
+      <button class="tgl-btn" id="tgl-a" onclick="setBilling('annual')">Pago anual <span class="save-badge">Ahorra 30%</span></button>
+    </div>
+  </div>
+
+  <!-- PRICING CARDS -->
+  <div class="pricing">
+    <!-- ROOKIE -->
+    <div class="pc pc-r au">
+      <div><div class="plan-icon">🌱</div><div class="plan-name" style="color:var(--rookie)">Gratis</div></div>
+      <div class="price-row"><span class="price-big" style="color:var(--rookie)">$0</span><span class="price-per">/ siempre</span></div>
+      <ul class="feat-list">
+        <li><span class="chk chk-r">✓</span>2 pronósticos seguros cada día</li>
+        <li><span class="chk chk-r">✓</span>La IA elige las apuestas más seguras</li>
+        <li><span class="chk chk-r">✓</span>Estadísticas de lo que ganas o pierdes</li>
+        <li><span class="chk chk-r">✓</span>Acceso a la comunidad BankrollPro</li>
+      </ul>
+      <button class="btn btn-r btn-full" onclick="selectPlan('rookie')">Empezar gratis ahora</button>
+    </div>
+    <!-- PRO -->
+    <div class="pc pc-p au au1">
+      <div class="popular-ribbon">MÁS POPULAR</div>
+      <div><div class="plan-icon">⚡</div><div class="plan-name" style="color:var(--pro)">Pro</div></div>
+      <div class="price-row"><span class="price-big" style="color:var(--pro)" id="pro-price">$12.99</span><span class="price-per">/ mes</span></div>
+      <div class="annual-note" id="pro-note" style="display:none"></div>
+      <ul class="feat-list">
+        <li><span class="chk chk-p">✓</span>6 pronósticos diarios de alta probabilidad</li>
+        <li><span class="chk chk-p">✓</span>Te dice exactamente cuánto dinero apostar en cada partido</li>
+        <li><span class="chk chk-p">✓</span>Gráfica visual de tus ganancias y pérdidas</li>
+        <li><span class="chk chk-p">✓</span>Se bloquea automáticamente si el día va mal</li>
+        <li><span class="chk chk-p">✓</span>Estadísticas detalladas de tu rendimiento</li>
+        <li><span class="chk chk-p">✓</span>Atención rápida por WhatsApp</li>
+      </ul>
+      <button class="btn btn-p btn-full" onclick="selectPlan('pro')">Quiero el plan Pro →</button>
+    </div>
+    <!-- ELITE -->
+    <div class="pc pc-e au au2">
+      <div><div class="plan-icon">👑</div><div class="plan-name" style="color:var(--elite)">Elite</div></div>
+      <div class="price-row"><span class="price-big" style="color:var(--elite)" id="elite-price">$29.99</span><span class="price-per">/ mes</span></div>
+      <div class="annual-note" id="elite-note" style="display:none"></div>
+      <ul class="feat-list">
+        <li><span class="chk chk-e">✓</span>Los 12 pronósticos del día completos</li>
+        <li><span class="chk chk-e">✓</span>Combinaciones especiales para ganar más (Parlays)</li>
+        <li><span class="chk chk-e">✓</span>Recibes los pronósticos antes que nadie (Early Bird)</li>
+        <li><span class="chk chk-e">✓</span>Sesión personalizada 1 a 1 con un asesor real</li>
+        <li><span class="chk chk-e">✓</span>Dashboard avanzado con análisis completo</li>
+        <li><span class="chk chk-e">✓</span>Acceso preferencial a mejoras y novedades</li>
+      </ul>
+      <button class="btn btn-e btn-full" onclick="selectPlan('elite')">Quiero el plan Elite 👑</button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">    <div class="footer-brand">Bankroll<span>Pro</span></div>
+    <div class="footer-copy">
+      © 2026 BankrollPro. Desarrollado por <strong>JC Tech Partners</strong><br>
+      Todos los derechos reservados. Las predicciones no garantizan rentabilidad.
+    </div>
+    <div class="footer-links">
+      <a class="footer-link" href="https://wa.me/593995322281" target="_blank">Soporte</a>
+      <a class="footer-link" href="https://wa.me/593995322281" target="_blank">Contacto</a>
+      <a class="footer-link" href="#" onclick="return false">Términos</a>
+    </div>
+  </footer>
+
+  <a class="wa" href="https://wa.me/593995322281" target="_blank" title="Soporte WhatsApp">
+    <svg width="29" height="29" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  </a>
+</div>
+
+<!-- ═══════════ VIEW: ONBOARDING ═══════════ -->
+<div id="v-onboarding" class="view">
+  <nav class="nav">
+    <div class="brand" onclick="goLanding()">Bankroll<span>Pro</span></div>
+    <div class="nav-right">
+      <span id="ob-plan-tag" class="tag"></span>
+      <button class="btn btn-ghost btn-sm" onclick="goLanding()">← Cambiar plan</button>
+    </div>
+  </nav>
+  <div class="wrap">
+    <div class="card ob-card au">
+      <div id="ob-icon" style="font-size:52px"></div>
+      <div id="ob-badge" class="tag" style="margin:12px auto 0"></div>
+      <h2 class="ob-title">¡Bienvenido a BankrollPro!</h2>
+      <p class="ob-sub">Para activar la Calculadora de Stake Inteligente y personalizar tu gestión de riesgo, ingresa tu bankroll inicial en dólares.</p>
+      <div class="dollar-wrap">
+        <span class="dollar-sym">$</span>
+        <input class="inp dollar-inp" type="number" min="1" step="any" placeholder="1000.00" id="bk-input" oninput="previewBankroll()">
+      </div>
+      <div class="hint-box" id="hint-box"></div>
+      <button class="btn btn-full" id="ob-start-btn" onclick="startDashboard()" disabled style="font-size:16px;height:54px">Ingresar al Dashboard →</button>
+      <button class="btn btn-ghost btn-full btn-sm" style="margin-top:10px" onclick="goLanding()">← Volver a planes</button>
+    </div>
+  </div>
+  <a class="wa" href="https://wa.me/593995322281" target="_blank" title="Soporte WhatsApp">
+    <svg width="29" height="29" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  </a>
+</div>
+
+<!-- ═══════════ VIEW: DASHBOARD ═══════════ -->
+<div id="v-dashboard" class="view">
+  <!-- STOP-LOSS BANNER -->
+  <div class="sl-banner" id="sl-banner">
+    <div class="sl-icon">⚠️</div>
+    <div class="sl-msg">
+      <div class="sl-title">Límite de pérdida diaria (Stop-Loss) del 10% alcanzado. Por gestión de capital, las operaciones de hoy están bloqueadas.</div>
+      <div class="sl-sub">Protege tu capital. Reinicia mañana con tu bankroll actualizado.</div>
+    </div>
+    <div class="sl-amt" id="sl-amt"></div>
+  </div>
+
+  <nav class="nav">
+    <div class="brand" onclick="goLanding()">Bankroll<span>Pro</span></div>
+    <div class="nav-right">
+      <span id="dash-plan-tag" class="tag"></span>
+      <span class="nav-email" id="nav-email-dash"></span>
+      <button class="btn btn-ghost btn-sm" onclick="confirmChangePlan()">← Cambiar plan</button>
+      <button class="btn btn-ghost btn-sm" onclick="handleLogout()" style="border-color:rgba(255,71,87,.3);color:var(--danger)">Salir</button>
+    </div>
+  </nav>
+
+  <div class="dash">
+    <!-- BANKROLL CARD -->
+    <div class="card bk-card au" id="bk-card">
+      <div>
+        <div class="bk-lbl">Bankroll Actual</div>
+        <div class="bk-num" id="bk-num">$0.00</div>
+      </div>
+      <div class="bk-stats" id="bk-stats"></div>
+      <div class="risk-wrap">
+        <div class="risk-hd">
+          <span id="risk-label">Riesgo diario: 0.0% / 10%</span>
+          <span id="risk-status" style="font-weight:700;color:var(--rookie)">✅ Seguro</span>
+        </div>
+        <div class="risk-track"><div class="risk-bar" id="risk-bar" style="width:0%;background:var(--rookie)"></div></div>
+      </div>
+    </div>
+
+    <!-- CLINIC (ELITE) -->
+    <div class="clinic au" id="clinic-bar" style="display:none">
+      <div>
+        <div class="clinic-label">👑 Beneficio Elite Exclusivo</div>
+        <div class="clinic-t">Clínica de Bankroll 1 a 1</div>
+        <div class="clinic-s">Sesión privada con tu analista personal. Revisión de estrategia y optimización.</div>
+      </div>
+      <a href="https://wa.me/593995322281?text=Hola!%20Soy%20Elite%20y%20quiero%20mi%20Cl%C3%ADnica%20de%20Bankroll%201%20a%201" target="_blank" class="btn btn-e">📅 Agendar Clínica 1 a 1</a>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs" id="tabs-row"></div>
+
+    <!-- TAB CONTENT -->
+    <div id="tab-content"></div>
+
+    <div style="height:80px"></div>
+  </div>
+
+  <a class="wa" href="https://wa.me/593995322281" target="_blank" title="Soporte WhatsApp">
+    <svg width="29" height="29" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  </a>
+</div>
+
+<script type="module">
+/* ══════════════════════════════════════════════════════════════════════
+   🔥  CONFIGURACIÓN DE FIREBASE — PEGA TUS CREDENCIALES AQUÍ
+   ══════════════════════════════════════════════════════════════════════
+   1. Ve a Firebase Console → tu proyecto → Configuración del proyecto
+   2. En "Tus apps" copia el objeto firebaseConfig
+   3. Reemplaza los valores de abajo con los tuyos
+   No necesitas tocar nada más del código.
+   ══════════════════════════════════════════════════════════════════════ */
+import { initializeApp }
+  from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword,
+         signInWithEmailAndPassword, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey:            "AIzaSyBXmFvRTHmDPbG8CcSwUjVNrpE854l85R0",
+  authDomain:        "bankrollpro-4a852.firebaseapp.com",
+  projectId:         "bankrollpro-4a852",
+  storageBucket:     "bankrollpro-4a852.firebasestorage.app",
+  messagingSenderId: "141428793851",
+  appId:             "1:141428793851:web:7e1b0d2a9bfa2f9a75ab5e",
+  measurementId:     "G-BXB68TBTGE"
+};
+/* ══════════════════════════════════════════════════════════════════════ */
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+let currentUser = null;
+
+/* ═══════════ DATA DINÁMICA (cargada desde Firestore) ═══════════ */
+// PICKS ya no es un array estático — se carga desde la colección active_picks
+let PICKS = [];   // se rellena en loadActivePicks() al entrar al dashboard
+const PARLAYS = [
+  {id:1,name:"Parlay Seguro 🔒",picks:["Gana LDU","Gana Real Madrid","BTTS PSG-Bayern"],odds:4.98,stake:1.5,conf:72},
+  {id:2,name:"Parlay Express ⚡",picks:["Lakers -3.5","Más 2.5 goles","Gana Yankees"],odds:6.12,stake:1.0,conf:65},
+  {id:3,name:"Parlay Máximo 🎯",picks:["Gana Chiefs","1X Juventus","Gana Alcaraz","BTTS ManCity"],odds:9.45,stake:0.5,conf:58},
+];
+
+/* ═══════════ APP STATE ═══════════ */
+let currentPlan = null;
+let bankroll = 0, initBankroll = 0, dailyLoss = 0, stopLoss = false;
+let pnlHistory = [];
+let pickStates = {};
+let currentTab = 'picks';
+const billing = {mode:'monthly'};
+
+/* ══════════════════════════════════════════════
+   💡 CAPA DE PERSISTENCIA DUAL
+   localStorage  → siempre disponible, instantáneo
+   Firestore     → sincronización en la nube (opcional)
+   Si Firestore falla, los datos viven en localStorage
+   y se sincronizan la próxima vez que haya conexión.
+   ══════════════════════════════════════════════ */
+const LS_KEY = uid => `bkpro_${uid}`;
+
+const PLAN_INFO = {
+  rookie: {icon:'🌱', tag:'tag-r', btn:'btn-r', clr:'var(--rookie)', label:'ROOKIE'},
+  pro:    {icon:'⚡', tag:'tag-p', btn:'btn-p', clr:'var(--pro)',    label:'PRO'},
+  elite:  {icon:'👑', tag:'tag-e', btn:'btn-e', clr:'var(--elite)', label:'ELITE'},
+};
+
+/* ═══════════ UTILS ═══════════ */
+const fmtD = n => "$" + (+n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('v-' + id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* ══════════════════════════════════════════════
+   🔐 AUTH OVERLAY
+   ══════════════════════════════════════════════ */
+function showAuthOverlay() {
+  document.getElementById('auth-overlay').style.display = 'flex';
+  document.getElementById('auth-loading').style.display = 'none';
+  document.getElementById('auth-card').style.display    = 'block';
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+}
+
+function hideAuthOverlay() {
+  document.getElementById('auth-overlay').style.display = 'none';
+}
+
+function updateNavUser() {
+  const email = currentUser ? currentUser.email : '';
+  // Landing nav
+  const nu = document.getElementById('nav-user-landing');
+  const ne = document.getElementById('nav-email-landing');
+  if (nu && ne) { nu.classList.toggle('show', !!currentUser); if (ne) ne.textContent = email; }
+  // Dashboard nav email
+  const ned = document.getElementById('nav-email-dash');
+  if (ned) ned.textContent = email;
+}
+
+/* ═══════════ AUTH TABS ═══════════ */
+let authMode = 'login';
+
+function authTab(mode) {
+  authMode = mode;
+  document.getElementById('tab-login').classList.toggle('on', mode === 'login');
+  document.getElementById('tab-register').classList.toggle('on', mode === 'register');
+  document.getElementById('auth-pass2-wrap').style.display = mode === 'register' ? 'block' : 'none';
+  document.getElementById('auth-btn').textContent =
+    mode === 'login' ? 'Ingresar a BankrollPro' : 'Crear Cuenta Gratis';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+/* ═══════════ HANDLE AUTH (Login / Register) ═══════════ */
+async function handleAuth() {
+  const email = document.getElementById('auth-email').value.trim();
+  const pass  = document.getElementById('auth-pass').value;
+  const pass2 = document.getElementById('auth-pass2').value;
+  const btn   = document.getElementById('auth-btn');
+
+  document.getElementById('auth-error').style.display = 'none';
+  if (!email || !pass) { showAuthError('Ingresa tu correo y contraseña.'); return; }
+  if (authMode === 'register' && pass !== pass2) { showAuthError('Las contraseñas no coinciden.'); return; }
+  if (authMode === 'register' && pass.length < 6) { showAuthError('La contraseña debe tener al menos 6 caracteres.'); return; }
+
+  btn.disabled    = true;
+  btn.textContent = authMode === 'login' ? 'Ingresando...' : 'Creando cuenta...';
+
+  try {
+    if (authMode === 'login') {
+      await signInWithEmailAndPassword(auth, email, pass);
+      // onAuthStateChanged toma el control — el botón se re-habilita solo
+      // si loadUserData redirige de vuelta al overlay (ver catch en loadUserData)
+    } else {
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      // ✅ 1. Guardar en localStorage INMEDIATAMENTE (no depende de Firestore)
+      const initData = {
+        email, plan: null, bankroll: 0, initBankroll: 0,
+        dailyLoss: 0, stopLoss: false, pnlHistory: [], pickStates: {},
+        createdAt: Date.now(), updatedAt: Date.now(),
+      };
+      try { localStorage.setItem(LS_KEY(cred.user.uid), JSON.stringify(initData)); } catch(e) {}
+      // ✅ 2. Intentar Firestore en segundo plano (fire-and-forget)
+      setDoc(doc(db, 'users', cred.user.uid), {
+        ...initData, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      }).catch(err => console.warn('[BankrollPro] Firestore registro falló (localStorage activo):', err.message));
+      // onAuthStateChanged se dispara automáticamente
+    }
+  } catch (err) {
+    // Solo llega aquí si Firebase Auth falla (no Firestore)
+    btn.disabled    = false;
+    btn.textContent = authMode === 'login' ? 'Ingresar a BankrollPro' : 'Crear Cuenta Gratis';
+    showAuthError(parseFirebaseError(err.code));
+  }
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent   = msg;
+  el.style.display = 'block';
+}
+
+function parseFirebaseError(code) {
+  const MAP = {
+    'auth/user-not-found':       'No existe una cuenta con ese correo.',
+    'auth/wrong-password':       'Contraseña incorrecta. Inténtalo de nuevo.',
+    'auth/invalid-credential':   'Correo o contraseña incorrectos.',
+    'auth/email-already-in-use': 'Este correo ya está registrado. Ingresa en su lugar.',
+    'auth/invalid-email':        'El formato del correo no es válido.',
+    'auth/weak-password':        'La contraseña es muy débil (mínimo 6 caracteres).',
+    'auth/too-many-requests':    'Demasiados intentos fallidos. Espera unos minutos.',
+    'auth/network-request-failed': 'Sin conexión a internet. Verifica tu red.',
+  };
+  return MAP[code] || `Error de autenticación (${code}). Inténtalo de nuevo.`;
+}
+
+/* ═══════════ LOGOUT ═══════════ */
+async function handleLogout() {
+  const uid = currentUser?.uid;
+  // 1. Guardar estado actual en localStorage antes de salir (instantáneo, no bloquea)
+  if (currentUser && initBankroll > 0) {
+    try {
+      const snap = {
+        email: currentUser.email, plan: currentPlan,
+        bankroll, initBankroll, dailyLoss, stopLoss,
+        pnlHistory, pickStates, updatedAt: Date.now(),
+      };
+      localStorage.setItem(LS_KEY(uid), JSON.stringify(snap));
+    } catch(e) {}
+  }
+  // 2. signOut SIEMPRE corre — no está bloqueado por nada
+  try { await signOut(auth); } catch (err) { console.error('[BankrollPro] signOut:', err.message); }
+  // 3. Limpiar localStorage del usuario al cerrar sesión
+  if (uid) { try { localStorage.removeItem(LS_KEY(uid)); } catch(e) {} }
+  // 4. Reset completo del estado local
+  currentPlan = null; bankroll = 0; initBankroll = 0;
+  dailyLoss   = 0;    stopLoss = false;
+  pnlHistory  = [];   pickStates = {};
+  document.getElementById('sl-banner').classList.remove('show');
+  // 5. Re-habilitar botón del auth card por si quedó en estado "Ingresando..."
+  const btn = document.getElementById('auth-btn');
+  if (btn) { btn.disabled = false; btn.textContent = 'Ingresar a BankrollPro'; }
+  document.getElementById('auth-error').style.display = 'none';
+  // onAuthStateChanged se dispara y muestra el overlay automáticamente
+}
+
+/* ══════════════════════════════════════════════
+   💾 PERSISTENCIA DUAL: localStorage + Firestore
+   localStorage → guarda SIEMPRE, sin importar red
+   Firestore     → sincroniza en segundo plano si hay conexión
+   ══════════════════════════════════════════════ */
+async function saveUserData() {
+  if (!currentUser) return;
+  const data = {
+    email:        currentUser.email,
+    plan:         currentPlan,
+    bankroll,     initBankroll,
+    dailyLoss,    stopLoss,
+    pnlHistory,   pickStates,
+    updatedAt:    Date.now(),
+  };
+  // ✅ PASO 1 — localStorage: siempre funciona, sin red, sin latencia
+  try { localStorage.setItem(LS_KEY(currentUser.uid), JSON.stringify(data)); } catch(e) {}
+  // ✅ PASO 2 — Firestore: sincronización en la nube (fire-and-forget, no bloquea)
+  setDoc(doc(db, 'users', currentUser.uid), {
+    ...data, updatedAt: serverTimestamp(),
+  }, { merge: true }).catch(err => {
+    // Silencioso: localStorage ya guardó. Mostrar aviso no-bloqueante en consola.
+    console.warn('[BankrollPro] Firestore offline — datos en localStorage:', err.message);
+    showSyncBanner(); // aviso visual suave, no bloquea
+  });
+}
+
+/* ══════════════════════════════════════════════
+   📂 CARGA DE DATOS: Firestore → localStorage
+   ══════════════════════════════════════════════ */
+async function loadUserData(uid) {
+  let data = null;
+
+  // ✅ INTENTO 1 — Firestore (fuente de verdad en la nube)
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (snap.exists()) data = snap.data();
+  } catch (err) {
+    console.warn('[BankrollPro] Firestore no disponible, cargando desde localStorage:', err.message);
+  }
+
+  // ✅ INTENTO 2 — localStorage (funciona siempre, sin internet)
+  if (!data) {
+    try {
+      const raw = localStorage.getItem(LS_KEY(uid));
+      if (raw) data = JSON.parse(raw);
+    } catch(e) { console.warn('[BankrollPro] localStorage corrupto, comenzando desde cero.'); }
+  }
+
+  // ✅ Aplicar datos si existen
+  if (data) {
+    if (data.plan && data.initBankroll && data.initBankroll > 0) {
+      currentPlan  = data.plan;
+      bankroll     = data.bankroll     || 0;
+      initBankroll = data.initBankroll || 0;
+      dailyLoss    = data.dailyLoss    || 0;
+      stopLoss     = data.stopLoss     || false;
+      pnlHistory   = Array.isArray(data.pnlHistory) ? data.pnlHistory : [];
+      pickStates   = data.pickStates   || {};
+      // Normalizar claves y completar picks faltantes
+      PICKS.forEach(p => {
+        const byNum = pickStates[p.id];
+        const byStr = pickStates[String(p.id)];
+        if (!byNum && byStr) pickStates[p.id] = byStr;
+        if (!pickStates[p.id]) pickStates[p.id] = {stake: p.stake, status: 'pending'};
+      });
+      buildDashboard();
+      hideAuthOverlay();
+      showView('dashboard');
+      return;
+    }
+    if (data.plan) currentPlan = data.plan;
+  }
+
+  // Usuario nuevo o sin datos → landing
+  hideAuthOverlay();
+  showView('landing');
+  // Re-habilitar botón del overlay por si quedó en "Ingresando..."
+  const btn = document.getElementById('auth-btn');
+  if (btn) { btn.disabled = false; btn.textContent = 'Ingresar a BankrollPro'; }
+}
+
+/* Banner no-bloqueante de sincronización */
+function showSyncBanner() {
+  let b = document.getElementById('sync-banner');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'sync-banner';
+    b.style.cssText = 'position:fixed;bottom:100px;right:26px;z-index:9998;padding:10px 16px;'
+      + 'background:rgba(11,26,46,.95);border:1px solid rgba(255,159,67,.35);border-radius:10px;'
+      + 'font-size:12px;color:#ff9f43;max-width:260px;line-height:1.5;pointer-events:none;'
+      + 'animation:fadeUp .3s ease both';
+    document.body.appendChild(b);
+  }
+  b.textContent = '⚠️ Sin conexión a Firestore. Datos guardados localmente.';
+  b.style.display = 'block';
+  clearTimeout(b._t);
+  b._t = setTimeout(() => { b.style.display = 'none'; }, 4000);
+}
+
+/* ══════════════════════════════════════════════
+   🔄 FIREBASE AUTH STATE LISTENER
+   Este bloque se ejecuta automáticamente al cargar
+   y cada vez que el usuario inicia/cierra sesión.
+   ══════════════════════════════════════════════ */
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    currentUser = user;
+    updateNavUser();
+    await loadUserData(user.uid);
+  } else {
+    currentUser = null;
+    updateNavUser();
+    showAuthOverlay();
+  }
+});
+
+/* ═══════════ BILLING TOGGLE ═══════════ */
+function setBilling(mode) {
+  billing.mode = mode;
+  document.getElementById('tgl-m').classList.toggle('on', mode==='monthly');
+  document.getElementById('tgl-a').classList.toggle('on', mode==='annual');
+  const proP  = mode==='monthly' ? 12.99 : 8.99;
+  const eliP  = mode==='monthly' ? 29.99 : 23.99;
+  document.getElementById('pro-price').textContent   = '$' + proP;
+  document.getElementById('elite-price').textContent  = '$' + eliP;
+  const proNote = document.getElementById('pro-note');
+  const eliNote = document.getElementById('elite-note');
+  if (mode==='annual') {
+    proNote.style.display = 'block';
+    proNote.textContent   = `Facturado $${(proP*12).toFixed(0)}/año · Ahorras $${(12.99*12-proP*12).toFixed(0)}`;
+    eliNote.style.display = 'block';
+    eliNote.textContent   = `Facturado $${(eliP*12).toFixed(0)}/año · Ahorras $${(29.99*12-eliP*12).toFixed(0)}`;
+  } else {
+    proNote.style.display = 'none';
+    eliNote.style.display = 'none';
+  }
+}
+
+/* ═══════════ PLAN SELECT ═══════════ */
+function selectPlan(plan) {
+  currentPlan = plan;
+  const info  = PLAN_INFO[plan];
+  document.getElementById('ob-icon').textContent = info.icon;
+  const obBadge = document.getElementById('ob-badge');
+  obBadge.className   = 'tag ' + info.tag;
+  obBadge.textContent = 'Plan ' + info.label + ' Activado';
+  const obPlanTag     = document.getElementById('ob-plan-tag');
+  obPlanTag.className   = 'tag ' + info.tag;
+  obPlanTag.textContent = info.icon + ' ' + info.label;
+  const startBtn      = document.getElementById('ob-start-btn');
+  startBtn.className  = 'btn btn-full ' + info.btn;
+  startBtn.style.fontSize = '16px';
+  startBtn.style.height   = '54px';
+  document.getElementById('bk-input').value           = bankroll > 0 ? bankroll : '';
+  document.getElementById('hint-box').style.display   = bankroll > 0 ? 'block' : 'none';
+  if (bankroll > 0) previewBankroll();
+  startBtn.disabled = bankroll <= 0;
+  // ✅ NO se guarda aquí. saveUserData se llama solo cuando el usuario
+  // confirma el bankroll en startDashboard(). Así no se sobreescriben datos existentes.
+  showView('onboarding');
+}
+
+function previewBankroll() {
+  const n    = parseFloat(document.getElementById('bk-input').value) || 0;
+  const hint = document.getElementById('hint-box');
+  const btn  = document.getElementById('ob-start-btn');
+  const info = PLAN_INFO[currentPlan];
+  if (n > 0) {
+    hint.style.display = 'block';
+    hint.innerHTML = `<strong style="color:var(--danger)">🛑 Stop-Loss 10% = -${fmtD(n*0.10)}</strong> → bloquea operaciones del día<br>
+<strong style="color:${info.clr}">📌 Stake 3% = ${fmtD(n*0.03)}</strong> → apuesta estándar sugerida<br>
+<strong style="color:var(--warn)">⚡ Stake 5% = ${fmtD(n*0.05)}</strong> → apuesta moderada`;
+    btn.disabled = false;
+  } else {
+    hint.style.display = 'none';
+    btn.disabled = true;
+  }
+}
+
+/* ═══════════ HISTORY ═══════════ */
+function mkHistory(base) {
+  const mult = [.87,.93,.89,1.06,1.01,1.17,1.12,1.29,1.24,1.40];
+  const days = ["06/M","07/M","08/M","09/M","10/M","11/M","12/M","13/M","14/M","15/M"];
+  return [...mult.map((m,i) => ({d:days[i], b:+(base*m).toFixed(2)})), {d:"Hoy", b:base}];
+}
+
+/* ═══════════ START DASHBOARD ═══════════ */
+function startDashboard() {
+  const n = parseFloat(document.getElementById('bk-input').value);
+  if (!n || n <= 0) return;
+  bankroll = n; initBankroll = n; dailyLoss = 0; stopLoss = false;
+  pnlHistory = mkHistory(n);
+  pickStates = {};
+  PICKS.forEach(p => { pickStates[p.id] = {stake: p.stake, status: 'pending'}; });
+  currentTab = 'picks';
+  // 💾 Persistir en Firestore
+  saveUserData();
+  buildDashboard();
+  showView('dashboard');
+}
+
+/* ═══════════ DASHBOARD BUILD ═══════════ */
+function buildDashboard() {
+  const info = PLAN_INFO[currentPlan];
+  const dt   = document.getElementById('dash-plan-tag');
+  dt.className   = 'tag ' + info.tag;
+  dt.textContent = info.icon + ' ' + info.label;
+  document.getElementById('clinic-bar').style.display = currentPlan==='elite' ? 'flex' : 'none';
+  document.getElementById('sl-banner').classList.remove('show');
+  if (stopLoss) {
+    document.getElementById('sl-banner').classList.add('show');
+    document.getElementById('sl-amt').textContent = 'Pérdida: -' + fmtD(dailyLoss);
+  }
+  updateBankrollCard();
+  buildTabs();
+  // Cargar picks dinámicos desde Firestore, luego renderizar
+  loadActivePicks();
+}
+
+/* ══════════════════════════════════════════════
+   🔥 CARGAR PICKS DESDE FIRESTORE active_picks
+   ══════════════════════════════════════════════ */
+async function loadActivePicks() {
+  // Mostrar estado de carga en la pestaña de picks
+  const tabContent = document.getElementById('tab-content');
+  if (currentTab === 'picks') {
+    tabContent.innerHTML = `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:48px 0">
+        <div style="width:38px;height:38px;border-radius:50%;border:3px solid rgba(77,159,255,.2);
+          border-top-color:var(--pro);animation:spin .8s linear infinite"></div>
+        <div style="font-size:14px;color:var(--muted2)">Cargando picks del día...</div>
+      </div>
+      <style>@keyframes spin{to{transform:rotate(360deg)}}</style>`;
+  }
+
+  try {
+    const { collection, getDocs, query, orderBy } = await import(
+      "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js"
+    );
+    const q    = query(collection(db, 'active_picks'), orderBy('createdAt', 'asc'));
+    const snap = await getDocs(q);
+
+    // Mapa numérico de plan para filtrar por tier
+    const PLAN_TIER = {rookie: 1, pro: 2, elite: 3};
+    const myTier    = PLAN_TIER[currentPlan] || 1;
+
+    PICKS = [];
+    snap.forEach(docSnap => {
+      const d = docSnap.data();
+      // planMin indica el tier mínimo para ver este pick (1=rookie,2=pro,3=elite)
+      const minTier = d.planMin || 1;
+      if (myTier >= minTier) {
+        PICKS.push({
+          id:     docSnap.id,
+          sport:  d.sport  || '⚽',
+          league: d.league || '',
+          match:  d.match  || '',
+          pick:   d.pick   || '',
+          odds:   parseFloat(d.odds)  || 1.80,
+          stake:  parseFloat(d.stake) || 3,
+          conf:   parseInt(d.conf)    || 75,
+          planMin: minTier,
+        });
+      }
+    });
+
+    // Garantizar pickStates para nuevos picks
+    PICKS.forEach(p => {
+      if (!pickStates[p.id] && !pickStates[String(p.id)]) {
+        pickStates[p.id] = {stake: p.stake, status: 'pending'};
+      }
+    });
+
+    // Actualizar tabs con conteo real
+    buildTabs();
+    renderTab();
+
+  } catch (err) {
+    console.warn('[BankrollPro] No se pudieron cargar picks de Firestore:', err.message);
+    // Fallback: mostrar estado vacío sin romper la app
+    PICKS = [];
+    buildTabs();
+    renderTab();
+  }
+}
+
+function updateBankrollCard() {
+  const pos    = bankroll >= initBankroll;
+  const pnlPct = initBankroll ? ((bankroll - initBankroll) / initBankroll * 100) : 0;
+  document.getElementById('bk-num').textContent   = fmtD(bankroll);
+  document.getElementById('bk-num').style.color   = pos ? 'var(--rookie)' : 'var(--danger)';
+  document.getElementById('bk-stats').innerHTML   = [
+    ['Inicial',       fmtD(initBankroll),                                     'var(--muted2)'],
+    ['P&L Total',     (pnlPct>=0?'+':'')+pnlPct.toFixed(2)+'%',             pnlPct>=0?'var(--rookie)':'var(--danger)'],
+    ['Pérd. Hoy',     '-'+fmtD(dailyLoss),                                    dailyLoss>0?'var(--danger)':'var(--muted2)'],
+    ['Stop-Loss 10%', fmtD(initBankroll*.10),                                  'var(--danger)'],
+  ].map(([l,v,c]) => `<div class="bk-s"><div class="sv" style="color:${c}">${v}</div><div class="sl">${l}</div></div>`).join('');
+
+  const riskPct = initBankroll ? Math.min(100, dailyLoss/initBankroll*100) : 0;
+  const riskClr = riskPct>7 ? 'var(--danger)' : riskPct>4 ? 'var(--warn)' : 'var(--rookie)';
+  document.getElementById('risk-label').textContent  = `Riesgo diario: ${riskPct.toFixed(1)}% / 10%`;
+  document.getElementById('risk-status').textContent = riskPct>7?'⚠️ Riesgo Alto':riskPct>4?'⚡ Moderado':'✅ Seguro';
+  document.getElementById('risk-status').style.color = riskClr;
+  document.getElementById('risk-bar').style.width    = riskPct + '%';
+  document.getElementById('risk-bar').style.background = riskClr;
+  document.getElementById('bk-card').style.borderColor = stopLoss ? 'rgba(255,71,87,.4)' : '';
+}
+
+/* ═══════════ TABS ═══════════ */
+function buildTabs() {
+  const visN  = currentPlan==='elite'
+    ? PICKS.length
+    : currentPlan==='pro'
+      ? Math.min(6, PICKS.length)
+      : Math.min(2, PICKS.length);
+  const tabs  = [
+    {id:'picks',   label:`📋 Picks (${visN})`,  locked:false},
+    {id:'chart',   label:'📈 P&L',              locked:currentPlan==='rookie'},
+    ...(currentPlan==='elite' ? [{id:'parlays', label:'🎯 Smart Parlays', locked:false}] : []),
+  ];
+  document.getElementById('tabs-row').innerHTML = tabs.map(t =>
+    `<button class="tab${currentTab===t.id?' on':''}${t.locked?' locked':''}"
+      onclick="${t.locked?'':'switchTab(\''+t.id+'\')'}">${t.label}${t.locked?' 🔒':''}</button>`
+  ).join('');
+}
+
+function switchTab(id) { currentTab = id; buildTabs(); renderTab(); }
+
+/* ═══════════ RENDER TAB ═══════════ */
+function renderTab() {
+  const el = document.getElementById('tab-content');
+  if (currentTab==='picks')   { el.innerHTML = renderPicks();   return; }
+  if (currentTab==='chart')   { el.innerHTML = renderChart();   drawChart(); return; }
+  if (currentTab==='parlays') { el.innerHTML = renderParlays(); return; }
+}
+
+/* ═══════════ PICKS TAB ═══════════ */
+function renderPicks() {
+  const visible = currentPlan==='elite' ? PICKS : currentPlan==='pro' ? PICKS.slice(0,6) : PICKS.slice(0,2);
+  let html = '';
+  if (currentPlan==='rookie') {
+    html += `<div class="info-box info-r">
+      🌱 <strong style="color:var(--rookie)">Plan Rookie:</strong> Tus 2 picks Bankroll Builders.
+      <strong style="color:var(--pro)">Mejora a Pro</strong> para desbloquear más picks + Calculadora de Stake.
+    </div>`;
+  }
+  html += `<div class="pg">${visible.map(p => renderPickCard(p)).join('')}</div>`;
+  if (currentPlan==='rookie') {
+    const blurPicks = PICKS.slice(2,6).map(p => `
+      <div class="pk">
+        <div class="pk-top"><div><div class="pk-league">⚽ Liga Pro</div>
+        <div class="pk-match">${p.match}</div></div></div>
+        <div class="pk-pred"><div class="pk-pred-lbl">Pronóstico IA</div>
+        <div style="font-size:14px;font-weight:700;color:var(--muted)">🔒 ████████████████</div></div>
+        <div class="pk-meta"><div class="odds">x?.??</div>
+        <div class="cbar"><div class="cfill" style="width:76%;background:var(--pro)"></div></div>
+        <div class="cpct">??%</div></div>
+      </div>`).join('');
+    html += `<div class="lock-wrap">
+      <div class="lock-blur pg">${blurPicks}</div>
+      <div class="lock-ov">
+        <div class="lock-icon">🔒</div>
+        <div class="lock-t">${PICKS.length-2} picks bloqueados</div>
+        <div class="lock-s">Desbloquea picks de alta confianza + Calculadora Stake + Gráficas P&L</div>
+        <button class="btn btn-p" onclick="goLanding()">⚡ Mejorar a Pro — $12.99/mes</button>
+        <button class="btn btn-e btn-sm" onclick="goLanding()">👑 Plan Elite — $29.99/mes</button>
+      </div>
+    </div>`;
+  }
+  return html;
+}
+
+function renderPickCard(p) {
+  const s        = pickStates[p.id] || pickStates[String(p.id)] || {stake:p.stake, status:'pending'};
+  const stakeAmt = +(bankroll * s.stake / 100).toFixed(2);
+  const profit   = +(stakeAmt * (p.odds-1)).toFixed(2);
+  const pending  = s.status === 'pending';
+  const confClr  = p.conf>=80 ? 'var(--rookie)' : p.conf>=70 ? 'var(--pro)' : 'var(--warn)';
+  const cardCls  = s.status !== 'pending' ? ' '+s.status : '';
+  const tagHtml  = pending
+    ? `<span class="tag tag-live">EN VIVO</span>`
+    : s.status==='won'
+      ? `<span class="tag tag-won">✅ WIN</span>`
+      : `<span class="tag tag-lost">❌ LOST</span>`;
+
+  let bottomHtml = '';
+  if (currentPlan !== 'rookie') {
+    bottomHtml += `
+      <div class="sk-box">
+        <div style="flex:1">
+          <div class="sk-lbl">Stake %</div>
+          <div class="sk-row">
+            <input type="number" class="sk-pct inp" id="stake-${p.id}" min="0.5" max="20" step="0.5"
+              value="${s.stake}" ${(!pending||stopLoss)?'disabled':''}
+              onchange="updateStake(${p.id},this.value)">
+            <span class="sk-eq">% =</span>
+            <span class="sk-usd" id="stake-usd-${p.id}">${fmtD(stakeAmt)}</span>
+          </div>
+        </div>
+        <div class="sk-pot">
+          <div class="sk-pot-l">Potencial</div>
+          <div class="sk-pot-v" id="stake-pot-${p.id}">+${fmtD(profit)}</div>
+        </div>
+      </div>`;
+    if      (pending && !stopLoss) bottomHtml += `<div class="pk-acts">
+        <button class="bw" onclick="resolveWin(${p.id})">✅ Ganada</button>
+        <button class="bl" onclick="resolveLoss(${p.id})">❌ Perdida</button>
+      </div>`;
+    else if (pending && stopLoss)  bottomHtml += `<div class="pk-blocked">🔒 Bloqueado — Stop-Loss activo hoy</div>`;
+    else {
+      const resText = s.status==='won' ? `✅ Ganada — +${fmtD(profit)}` : `❌ Perdida — -${fmtD(stakeAmt)}`;
+      bottomHtml += `<div class="pk-result">${resText}</div>`;
+    }
+  } else {
+    bottomHtml = `<div class="up-strip">Calculadora disponible en <strong style="color:var(--pro)">Plan Pro</strong></div>`;
+  }
+
+  return `<div class="pk${cardCls}" id="pk-${p.id}">
+    <div class="pk-top">
+      <div><div class="pk-league">${p.sport} ${p.league}</div><div class="pk-match">${p.match}</div></div>
+      ${tagHtml}
+    </div>
+    <div class="pk-pred"><div class="pk-pred-lbl">Pronóstico IA</div><div class="pk-pred-val">→ ${p.pick}</div></div>
+    <div class="pk-meta">
+      <div class="odds">x${p.odds}</div>
+      <div class="cbar"><div class="cfill" style="width:${p.conf}%;background:${confClr}"></div></div>
+      <div class="cpct">${p.conf}%</div>
+    </div>
+    ${bottomHtml}
+  </div>`;
+}
+
+function updateStake(id, val) {
+  const v = Math.max(0.5, Math.min(20, parseFloat(val)||0.5));
+  if (!pickStates[id]) pickStates[id] = {stake:v, status:'pending'};
+  pickStates[id].stake = v;
+  const stakeAmt = +(bankroll * v / 100).toFixed(2);
+  const p        = PICKS.find(x => x.id===id);
+  const profit   = +(stakeAmt * (p.odds-1)).toFixed(2);
+  const uEl = document.getElementById('stake-usd-'+id);
+  const pEl = document.getElementById('stake-pot-'+id);
+  if (uEl) uEl.textContent = fmtD(stakeAmt);
+  if (pEl) pEl.textContent = '+'+fmtD(profit);
+}
+
+/* ═══════════ RESOLVE WIN ═══════════ */
+function resolveWin(id) {
+  if (stopLoss || (pickStates[id]||{}).status !== 'pending') return;
+  const p    = PICKS.find(x => x.id===id);
+  const amt  = +(bankroll * pickStates[id].stake / 100).toFixed(2);
+  const gain = +(amt * (p.odds-1)).toFixed(2);
+  bankroll   = +(bankroll + gain).toFixed(2);
+  pickStates[id].status = 'won';
+  pnlHistory[pnlHistory.length-1].b = bankroll;
+  // 💾 Guardar en Firestore
+  saveUserData();
+  updateBankrollCard();
+  renderTab();
+}
+
+/* ═══════════ RESOLVE LOSS ═══════════ */
+function resolveLoss(id) {
+  if (stopLoss || (pickStates[id]||{}).status !== 'pending') return;
+  const amt  = +(bankroll * pickStates[id].stake / 100).toFixed(2);
+  bankroll   = +(bankroll - amt).toFixed(2);
+  dailyLoss  = +(dailyLoss + amt).toFixed(2);
+  pickStates[id].status = 'lost';
+  pnlHistory[pnlHistory.length-1].b = bankroll;
+  if (dailyLoss / initBankroll >= 0.10) {
+    stopLoss = true;
+    const banner = document.getElementById('sl-banner');
+    banner.classList.add('show');
+    document.getElementById('sl-amt').textContent = 'Pérdida: -'+fmtD(dailyLoss);
+  }
+  // 💾 Guardar en Firestore
+  saveUserData();
+  updateBankrollCard();
+  renderTab();
+}
+
+/* ═══════════ CHART TAB ═══════════ */
+function renderChart() {
+  if (currentPlan === 'elite') return renderEliteChart();
+  return renderProChart();
+}
+
+function renderProChart() {
+  const pnlChange = pnlHistory.length > 1 ? pnlHistory[pnlHistory.length-1].b - pnlHistory[0].b : 0;
+  const pnlPct    = initBankroll ? ((bankroll-initBankroll)/initBankroll*100) : 0;
+  const pos       = pnlChange >= 0;
+  const clr       = pos ? 'var(--rookie)' : 'var(--danger)';
+  const pillSt    = pos
+    ? 'background:rgba(0,255,136,.1);color:var(--rookie);border:1px solid rgba(0,255,136,.2)'
+    : 'background:rgba(255,71,87,.1);color:var(--danger);border:1px solid rgba(255,71,87,.2)';
+  return `<div class="card chart-card au">
+    <div class="chart-hd">
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">Rendimiento del Bankroll — P&L</div>
+        <div class="chart-val" style="color:${clr}">${pos?'+':''}${fmtD(pnlChange)}</div>
+        <div class="chart-pill" style="${pillSt}">${pos?'↑':'↓'} ${Math.abs(pnlPct).toFixed(2)}% rendimiento total</div>
+      </div>
+      <div style="font-size:13px;color:var(--muted)">Últimos 10 días + Hoy</div>
+    </div>
+    <canvas id="pnl-canvas" class="chart-canvas"></canvas>
+  </div>`;
+}
+
+function renderEliteChart() {
+  const pnlChange = pnlHistory.length > 1 ? pnlHistory[pnlHistory.length-1].b - pnlHistory[0].b : 0;
+  const pnlPct    = initBankroll ? ((bankroll-initBankroll)/initBankroll*100) : 0;
+  const pos       = pnlChange >= 0;
+  const clr       = pos ? 'var(--rookie)' : 'var(--danger)';
+  const pillSt    = pos
+    ? 'background:rgba(0,255,136,.1);color:var(--rookie);border:1px solid rgba(0,255,136,.2)'
+    : 'background:rgba(255,71,87,.1);color:var(--danger);border:1px solid rgba(255,71,87,.2)';
+  const resolved  = PICKS.filter(p => (pickStates[p.id]||{}).status !== 'pending');
+  const wins      = resolved.filter(p => (pickStates[p.id]||{}).status === 'won');
+  const winRate   = resolved.length ? (wins.length/resolved.length*100) : 87.3;
+  const vals      = pnlHistory.map(d => d.b);
+  let peak=vals[0]||0, maxDD=0;
+  vals.forEach(v => { if(v>peak)peak=v; const dd=(peak-v)/peak*100; if(dd>maxDD)maxDD=dd; });
+  const avgOdds   = wins.length ? (wins.reduce((s,p)=>s+p.odds,0)/wins.length).toFixed(2) : '1.78';
+  const SPORTS = [
+    {name:'⚽ Fútbol',     pct:91, roi:'+12.4%', clr:'#4d9fff'},
+    {name:'🏀 Basketball', pct:78, roi:'+8.7%',  clr:'#ff9f43'},
+    {name:'🏈 Fútbol Am.', pct:68, roi:'+6.1%',  clr:'#00ff88'},
+    {name:'⚾ Baseball',   pct:74, roi:'+9.2%',  clr:'#ffd700'},
+    {name:'🎾 Tennis',     pct:71, roi:'+7.5%',  clr:'#a855f7'},
+  ];
+  return `
+  <div class="elite-badge-row au"><div class="elite-badge">👑 Dashboard P&L Avanzado Elite</div></div>
+  <div class="adv-kpi-row au">
+    <div class="adv-kpi"><div class="adv-kpi-lbl">Win-Rate</div>
+      <div class="adv-kpi-val" style="color:var(--rookie)">${winRate.toFixed(1)}%</div>
+      <div class="adv-kpi-sub">${wins.length} ganadas / ${resolved.length} resueltas</div></div>
+    <div class="adv-kpi"><div class="adv-kpi-lbl">Drawdown Máximo</div>
+      <div class="adv-kpi-val" style="color:${maxDD>8?'var(--danger)':'var(--warn)'}">${maxDD.toFixed(1)}%</div>
+      <div class="adv-kpi-sub">Desde pico del período</div></div>
+    <div class="adv-kpi"><div class="adv-kpi-lbl">Cuota Media Ganada</div>
+      <div class="adv-kpi-val" style="color:var(--elite)">x${avgOdds}</div>
+      <div class="adv-kpi-sub">Promedio en picks resueltos</div></div>
+    <div class="adv-kpi"><div class="adv-kpi-lbl">Yield del Período</div>
+      <div class="adv-kpi-val" style="color:${pnlPct>=0?'var(--rookie)':'var(--danger)'}">${pnlPct>=0?'+':''}${pnlPct.toFixed(2)}%</div>
+      <div class="adv-kpi-sub">Sobre bankroll inicial</div></div>
+  </div>
+  <div class="card chart-card au">
+    <div class="chart-hd">
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">Curva de Bankroll — P&L Acumulado</div>
+        <div class="chart-val" style="color:${clr}">${pos?'+':''}${fmtD(pnlChange)}</div>
+        <div class="chart-pill" style="${pillSt}">${pos?'↑':'↓'} ${Math.abs(pnlPct).toFixed(2)}% rendimiento total</div>
+      </div>
+      <div style="font-size:13px;color:var(--muted)">Últimos 10 días + Hoy</div>
+    </div>
+    <canvas id="pnl-canvas" class="chart-canvas"></canvas>
+  </div>
+  <div class="card sport-chart-wrap au">
+    <div class="sport-chart-title">📊 Simulación de Rendimiento por Deporte — ROI Histórico 30d</div>
+    <div class="sport-bars">
+      ${SPORTS.map(s=>`<div class="sport-row">
+        <div class="sport-name">${s.name}</div>
+        <div class="sport-track"><div class="sport-fill" style="width:${s.pct}%;background:${s.clr}"></div></div>
+        <div class="sport-pct" style="color:${s.clr}">${s.pct}%</div>
+        <div class="sport-roi" style="color:var(--rookie)">${s.roi}</div>
+      </div>`).join('')}
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)">
+      <span style="font-size:11px;color:var(--muted)">% = Tasa de acierto · ROI = Rentabilidad neta sobre stake</span>
+    </div>
+  </div>`;
+}
+
+/* ═══════════ DRAW CHART (Canvas) ═══════════ */
+function drawChart() {
+  const canvas = document.getElementById('pnl-canvas');
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W   = canvas.offsetWidth;
+  const H   = 220;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const data   = pnlHistory;
+  if (!data.length) return;
+  const vals   = data.map(d => d.b);
+  const minV   = Math.min(...vals) * 0.97;
+  const maxV   = Math.max(...vals) * 1.03;
+  const pad    = {l:68, r:16, t:10, b:32};
+  const cw     = W - pad.l - pad.r;
+  const ch     = H - pad.t - pad.b;
+  const lineClr = bankroll >= initBankroll ? '#00ff88' : '#ff4757';
+  const xP  = i => pad.l + (i/(data.length-1)) * cw;
+  const yP  = v => pad.t + ch - ((v-minV)/(maxV-minV)) * ch;
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
+  for (let i=0;i<4;i++){const y=pad.t+(ch/3)*i;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+cw,y);ctx.stroke();}
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0,pad.t,0,pad.t+ch);
+  grad.addColorStop(0, lineClr==='#00ff88'?'rgba(0,255,136,.22)':'rgba(255,71,87,.22)');
+  grad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.beginPath(); ctx.moveTo(xP(0),yP(vals[0]));
+  for(let i=1;i<data.length;i++){const x0=xP(i-1),y0=yP(vals[i-1]),x1=xP(i),y1=yP(vals[i]),cx=(x0+x1)/2;ctx.bezierCurveTo(cx,y0,cx,y1,x1,y1);}
+  ctx.lineTo(xP(data.length-1),H-pad.b);ctx.lineTo(xP(0),H-pad.b);ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  // Line
+  ctx.beginPath(); ctx.moveTo(xP(0),yP(vals[0]));
+  for(let i=1;i<data.length;i++){const x0=xP(i-1),y0=yP(vals[i-1]),x1=xP(i),y1=yP(vals[i]),cx=(x0+x1)/2;ctx.bezierCurveTo(cx,y0,cx,y1,x1,y1);}
+  ctx.strokeStyle=lineClr; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.stroke();
+  // Dots
+  data.forEach((_,i)=>{ctx.beginPath();ctx.arc(xP(i),yP(vals[i]),3.5,0,Math.PI*2);ctx.fillStyle=lineClr;ctx.fill();});
+  // Labels
+  ctx.fillStyle='rgba(255,255,255,.33)';
+  ctx.font='11px '+(navigator.userAgent.includes('Win')?'Consolas':'monospace');
+  ctx.textAlign='center';
+  data.forEach((d,i)=>{if(i%2===0||i===data.length-1)ctx.fillText(d.d,xP(i),H-pad.b+18);});
+  ctx.textAlign='right';
+  for(let i=0;i<=4;i++){const v=minV+(maxV-minV)*i/4,y=pad.t+ch-(i/4)*ch;ctx.fillText('$'+Math.round(v),pad.l-6,y+4);}
+}
+
+/* ═══════════ PARLAYS TAB ═══════════ */
+function renderParlays() {
+  let html = `<div class="info-box info-e">
+    🎯 <strong style="color:var(--elite)">Smart Parlays:</strong> Combinaciones multi-mercado optimizadas por IA con mayor retorno y riesgo calculado.
+  </div>`;
+  PARLAYS.forEach(prl => {
+    const amt    = +(bankroll*prl.stake/100).toFixed(2);
+    const potWin = +(amt*prl.odds).toFixed(2);
+    html += `<div class="prl">
+      <div class="prl-hd">
+        <div><div class="prl-name">${prl.name}</div>
+          <div class="prl-conf">Confianza IA: ${prl.conf}% · ${prl.picks.length} selecciones</div></div>
+        <div class="prl-mets">
+          <div style="text-align:center"><div class="prl-mv" style="color:var(--elite)">x${prl.odds}</div><div class="prl-ml">Cuota</div></div>
+          <div style="text-align:center"><div class="prl-mv" style="color:var(--rookie)">+${fmtD(potWin)}</div><div class="prl-ml">Potencial</div></div>
+        </div>
+      </div>
+      <div class="prl-tags">${prl.picks.map(pk=>`<span class="prl-tag">${pk}</span>`).join('')}</div>
+      <div class="prl-ft">
+        <span style="font-size:13px;color:var(--muted)">Stake recomendado:</span>
+        <span style="font-family:var(--mono);font-weight:700;font-size:15px;color:var(--pro)">${prl.stake}% = ${fmtD(amt)}</span>
+        <a href="https://wa.me/593995322281?text=Asesoría%20para%20${encodeURIComponent(prl.name)}" target="_blank" class="btn btn-e btn-xs" style="margin-left:auto">Asesorar Parlay</a>
+      </div>
+    </div>`;
+  });
+  return html;
+}
+
+/* ═══════════ BACK TO LANDING ═══════════ */
+/* ═══════════ NAVIGATE TO LANDING (sin borrar datos) ═══════════ */
+function goLanding() {
+  // ✅ SOLO navega. No borra bankroll ni plan. No llama saveUserData.
+  // Los datos del usuario siguen en memoria y en localStorage/Firestore intactos.
+  // Solo se limpian cuando el usuario elige un NUEVO plan y confirma un bankroll diferente.
+  document.getElementById('sl-banner').classList.remove('show');
+  showView('landing');
+}
+
+/* ═══════════ CAMBIAR PLAN (con confirmación) ═══════════ */
+function confirmChangePlan() {
+  if (!initBankroll || initBankroll <= 0) { goLanding(); return; }
+  showConfirmModal(
+    '¿Cambiar de plan?',
+    `Tu bankroll de <strong style="color:var(--pro)">${fmtD(bankroll)}</strong> se conservará en el nuevo plan.<br>
+     Solo se reiniciarán los picks y el historial del día actual.<br>
+     <span style="color:var(--muted2)">Elige el nuevo plan y confirma tu bankroll actual.</span>`,
+    'Sí, cambiar plan',
+    () => {
+      // ✅ Conservar el bankroll acumulado — solo limpiar picks y sesión diaria
+      const savedBankroll = bankroll;
+      currentPlan = null;
+      dailyLoss   = 0; stopLoss = false;
+      pickStates  = {}; pnlHistory = [];
+      bankroll     = savedBankroll;   // ← se hereda al nuevo plan
+      initBankroll = savedBankroll;   // ← el nuevo punto de partida es el saldo actual
+      saveUserData();
+      document.getElementById('sl-banner').classList.remove('show');
+      showView('landing');
+    }
+  );
+}
+
+/* ═══════════ MODAL DE CONFIRMACIÓN ═══════════ */
+function showConfirmModal(title, body, confirmLabel, onConfirm) {
+  // Remover modal previo si existe
+  const prev = document.getElementById('confirm-modal-overlay');
+  if (prev) prev.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'confirm-modal-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:20000;display:flex;align-items:center;'
+    + 'justify-content:center;padding:20px;background:rgba(6,16,31,.85);backdrop-filter:blur(8px);'
+    + 'animation:fadeUp .25s ease both';
+
+  overlay.innerHTML = `
+    <div style="background:rgba(11,26,46,.98);border:1px solid rgba(255,255,255,.14);border-radius:20px;
+      padding:36px 32px;max-width:420px;width:100%;text-align:center;
+      box-shadow:0 20px 60px rgba(0,0,0,.6)">
+      <div style="font-size:36px;margin-bottom:14px">⚠️</div>
+      <div style="font-size:19px;font-weight:800;margin-bottom:12px;letter-spacing:-.02em">${title}</div>
+      <div style="font-size:14px;color:var(--muted2);line-height:1.7;margin-bottom:28px">${body}</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button id="confirm-cancel-btn"
+          style="padding:11px 24px;border-radius:10px;border:1px solid rgba(255,255,255,.14);
+          background:transparent;color:var(--text);font-family:var(--f);font-size:14px;
+          font-weight:700;cursor:pointer">
+          Cancelar
+        </button>
+        <button id="confirm-ok-btn"
+          style="padding:11px 24px;border-radius:10px;border:none;
+          background:linear-gradient(135deg,#c0152a,#ff4757);color:#fff;
+          font-family:var(--f);font-size:14px;font-weight:700;cursor:pointer;
+          box-shadow:0 4px 16px rgba(255,71,87,.3)">
+          ${confirmLabel}
+        </button>
+      </div>
+    </div>`;
+
+  document.body.appendChild(overlay);
+  document.getElementById('confirm-cancel-btn').onclick = () => overlay.remove();
+  document.getElementById('confirm-ok-btn').onclick = () => { overlay.remove(); onConfirm(); };
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+}
+
+/* ═══════════ RESIZE ═══════════ */
+window.addEventListener('resize', () => {
+  if (currentTab==='chart' && currentPlan && currentPlan!=='rookie') drawChart();
+});
+
+/* ══════════════════════════════════════════════
+   🌐 EXPOSE FUNCTIONS TO WINDOW
+   Necesario porque el script es type="module" y
+   los onclick del HTML no tienen acceso directo.
+   ══════════════════════════════════════════════ */
+window.setBilling      = setBilling;
+window.selectPlan      = selectPlan;
+window.previewBankroll = previewBankroll;
+window.startDashboard  = startDashboard;
+window.goLanding       = goLanding;
+window.confirmChangePlan = confirmChangePlan;
+window.updateStake     = updateStake;
+window.resolveWin      = resolveWin;
+window.resolveLoss     = resolveLoss;
+window.switchTab       = switchTab;
+window.authTab         = authTab;
+window.handleAuth      = handleAuth;
+window.handleLogout    = handleLogout;
+</script>
+</body>
+</html>
