@@ -146,6 +146,14 @@ select.inp{cursor:pointer}
 .b-t2{background:var(--pdim);color:var(--pro);border:1px solid var(--pborder)}
 .b-t3{background:var(--edim);color:var(--elite);border:1px solid var(--eborder)}
 
+.sport-btns{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
+.sport-btn{padding:8px 14px;border-radius:9px;font-family:var(--f);font-size:13px;
+  font-weight:600;cursor:pointer;border:1px solid var(--border2);
+  background:rgba(255,255,255,.04);color:var(--muted2);transition:all .18s;
+  white-space:nowrap}
+.sport-btn:hover{border-color:var(--pborder);color:var(--text);background:var(--pdim)}
+.sport-btn.sel{background:var(--pdim);color:var(--pro);border-color:var(--pborder);font-weight:700}
+
 .empty{text-align:center;padding:48px 16px;color:var(--muted)}
 .empty-icon{font-size:44px;margin-bottom:12px}
 .empty-t{font-size:16px;font-weight:700;color:var(--muted2);margin-bottom:6px}
@@ -230,11 +238,27 @@ select.inp{cursor:pointer}
         </div>
 
         <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Deporte (emoji)</label>
-            <input class="inp inp-emoji" id="f-sport" placeholder="⚽" maxlength="4">
-            <span class="form-hint">⚽ 🏀 🏈 ⚾ 🎾 🏒</span>
+          <div class="form-group" style="grid-column:1/-1">
+            <label class="form-label">Deporte</label>
+            <div class="sport-btns" id="sport-btns">
+              <button class="sport-btn sel" data-sport="⚽" onclick="window.setSport('⚽',this)">⚽ Fútbol</button>
+              <button class="sport-btn" data-sport="🏀" onclick="window.setSport('🏀',this)">🏀 Básquet</button>
+              <button class="sport-btn" data-sport="🏈" onclick="window.setSport('🏈',this)">🏈 Fútbol Am.</button>
+              <button class="sport-btn" data-sport="⚾" onclick="window.setSport('⚾',this)">⚾ Béisbol</button>
+              <button class="sport-btn" data-sport="🎾" onclick="window.setSport('🎾',this)">🎾 Tenis</button>
+              <button class="sport-btn" data-sport="🏐" onclick="window.setSport('🏐',this)">🏐 Vóley</button>
+              <button class="sport-btn" data-sport="🏒" onclick="window.setSport('🏒',this)">🏒 Hockey</button>
+              <button class="sport-btn" data-sport="🥊" onclick="window.setSport('🥊',this)">🥊 Boxeo/MMA</button>
+              <button class="sport-btn" data-sport="🏉" onclick="window.setSport('🏉',this)">🏉 Rugby</button>
+              <button class="sport-btn" data-sport="🏊" onclick="window.setSport('🏊',this)">🏊 Natación</button>
+              <button class="sport-btn" data-sport="🏋️" onclick="window.setSport('🏋️',this)">🏋️ Pesas</button>
+              <button class="sport-btn" data-sport="🎱" onclick="window.setSport('🎱',this)">🎱 Billar/eSports</button>
+            </div>
+            <input type="hidden" id="f-sport" value="⚽">
           </div>
+        </div>
+
+        <div class="form-row full" style="margin-top:-4px">
           <div class="form-group">
             <label class="form-label">Liga / Torneo</label>
             <input class="inp inp-sm" id="f-league" placeholder="LigaPro Ecuador">
@@ -394,6 +418,13 @@ function showLoginForm() {
   hideAuthErr();
 }
 
+/* ════════════ SPORT SELECTOR ════════════ */
+function setSport(emoji, btn) {
+  document.getElementById('f-sport').value = emoji;
+  document.querySelectorAll('.sport-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+
 /* ════════════ LOGIN ════════════ */
 async function doLogin() {
   const email = document.getElementById('a-email').value.trim();
@@ -514,8 +545,13 @@ async function publishPick() {
 }
 
 function clearForm() {
-  ['f-sport','f-league','f-match','f-pick','f-odds','f-conf','f-stake','f-time']
+  ['f-league','f-match','f-pick','f-odds','f-conf','f-stake','f-time']
     .forEach(id => document.getElementById(id).value = '');
+  // Reset sport selector to ⚽
+  document.getElementById('f-sport').value = '⚽';
+  document.querySelectorAll('.sport-btn').forEach(b => {
+    b.classList.toggle('sel', b.dataset.sport === '⚽');
+  });
   setTier(1);
 }
 
@@ -544,6 +580,7 @@ async function deletePick(id) {
 window.doLogin     = doLogin;
 window.doLogout    = doLogout;
 window.setTier     = setTier;
+window.setSport    = setSport;
 window.publishPick = publishPick;
 window.loadPicks   = loadPicks;
 window.deletePick  = deletePick;
