@@ -890,7 +890,8 @@ import { initializeApp }
 import { getAuth, createUserWithEmailAndPassword,
          signInWithEmailAndPassword, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp,
+         collection, getDocs, query, orderBy, deleteDoc, addDoc }
   from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -1305,63 +1306,47 @@ function buildDashboard() {
    🔥 CARGAR PICKS DESDE FIRESTORE active_picks
    ══════════════════════════════════════════════ */
 async function loadActivePicks() {
-  // Mostrar estado de carga en la pestaña de picks
   const tabContent = document.getElementById('tab-content');
   if (currentTab === 'picks') {
     tabContent.innerHTML = `
       <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:48px 0">
         <div style="width:38px;height:38px;border-radius:50%;border:3px solid rgba(77,159,255,.2);
           border-top-color:var(--pro);animation:spin .8s linear infinite"></div>
-        <div style="font-size:14px;color:var(--muted2)">Cargando picks del día...</div>
+        <div style="font-size:14px;color:var(--muted2)">Cargando pronósticos del día...</div>
       </div>
       <style>@keyframes spin{to{transform:rotate(360deg)}}</style>`;
   }
-
   try {
-    const { collection, getDocs, query, orderBy } = await import(
-      "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js"
-    );
     const q    = query(collection(db, 'active_picks'), orderBy('createdAt', 'asc'));
     const snap = await getDocs(q);
-
-    // Mapa numérico de plan para filtrar por tier
-    const PLAN_TIER = {rookie: 1, pro: 2, elite: 3};
+    const PLAN_TIER = {rookie:1, pro:2, elite:3};
     const myTier    = PLAN_TIER[currentPlan] || 1;
-
     PICKS = [];
     snap.forEach(docSnap => {
       const d = docSnap.data();
-      // planMin indica el tier mínimo para ver este pick (1=rookie,2=pro,3=elite)
-      const minTier = d.planMin || 1;
+      const minTier = parseInt(d.planMin) || 1;
       if (myTier >= minTier) {
         PICKS.push({
-          id:     docSnap.id,
-          sport:  d.sport  || '⚽',
-          league: d.league || '',
-          match:  d.match  || '',
-          pick:   d.pick   || '',
-          odds:   parseFloat(d.odds)  || 1.80,
-          stake:  parseFloat(d.stake) || 3,
-          conf:   parseInt(d.conf)    || 75,
+          id:      docSnap.id,
+          sport:   d.sport  || '⚽',
+          league:  d.league || '',
+          match:   d.match  || '',
+          pick:    d.pick   || '',
+          odds:    parseFloat(d.odds)  || 1.80,
+          stake:   parseFloat(d.stake) || 3,
+          conf:    parseInt(d.conf)    || 75,
           planMin: minTier,
         });
       }
     });
-
-    // Garantizar pickStates para nuevos picks
+    // Garantizar pickStates para picks nuevos
     PICKS.forEach(p => {
-      if (!pickStates[p.id] && !pickStates[String(p.id)]) {
-        pickStates[p.id] = {stake: p.stake, status: 'pending'};
-      }
+      if (!pickStates[p.id]) pickStates[p.id] = {stake: p.stake, status: 'pending'};
     });
-
-    // Actualizar tabs con conteo real
     buildTabs();
     renderTab();
-
   } catch (err) {
-    console.warn('[BankrollPro] No se pudieron cargar picks de Firestore:', err.message);
-    // Fallback: mostrar estado vacío sin romper la app
+    console.warn('[BankrollPro] active_picks no disponible:', err.message);
     PICKS = [];
     buildTabs();
     renderTab();

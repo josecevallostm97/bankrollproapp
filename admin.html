@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BankrollPro — Panel Admin</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#06101f;--bg2:#0c1d35;
+  --glass:rgba(255,255,255,.05);--glass2:rgba(255,255,255,.09);
+  --border:rgba(255,255,255,.09);--border2:rgba(255,255,255,.16);
+  --pro:#4d9fff;--pdim:rgba(77,159,255,.13);--pborder:rgba(77,159,255,.32);
+  --elite:#ffd700;--edim:rgba(255,215,0,.11);--eborder:rgba(255,215,0,.3);
+  --rookie:#00ff88;--rdim:rgba(0,255,136,.12);--rborder:rgba(0,255,136,.28);
+  --danger:#ff4757;--ddim:rgba(255,71,87,.13);--dborder:rgba(255,71,87,.32);
+  --warn:#ff9f43;
+  --text:#dde6f8;--muted:#5e718c;--muted2:#8294ab;
+  --f:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  --mono:'SFMono-Regular','Consolas',monospace;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);
+  font-family:var(--f);font-size:15px;line-height:1.5;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 65% 55% at 10% 0%,rgba(77,159,255,.1),transparent 65%),
+    radial-gradient(ellipse 50% 45% at 90% 90%,rgba(255,215,0,.08),transparent 65%)}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size:60px 60px}
+.z1{position:relative;z-index:1}
+
+/* ── AUTH OVERLAY ── */
+.auth-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;
+  justify-content:center;padding:20px;background:rgba(6,16,31,.97)}
+.auth-card{width:100%;max-width:420px;padding:44px 38px;border-radius:24px;
+  background:rgba(255,255,255,.05);border:1px solid var(--border2);
+  backdrop-filter:blur(24px);text-align:center}
+.auth-icon{font-size:46px;margin-bottom:14px}
+.auth-title{font-size:24px;font-weight:800;letter-spacing:-.025em;margin-bottom:6px}
+.auth-sub{font-size:13px;color:var(--muted);margin-bottom:26px;line-height:1.6}
+.auth-err{padding:11px 14px;border-radius:9px;background:var(--ddim);
+  border:1px solid var(--dborder);color:var(--danger);font-size:13px;
+  margin-bottom:14px;display:none;text-align:left;line-height:1.5}
+.inp-wrap{margin-bottom:12px;text-align:left}
+
+/* ── SHARED ── */
+.inp{background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:10px;
+  color:var(--text);font-family:var(--f);font-size:15px;padding:11px 14px;
+  outline:none;transition:border-color .2s;width:100%}
+.inp:focus{border-color:var(--pborder);background:rgba(77,159,255,.05)}
+.inp-sm{padding:9px 12px;font-size:14px}
+select.inp{cursor:pointer}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 22px;border-radius:10px;font-family:var(--f);font-weight:700;
+  font-size:14px;cursor:pointer;border:none;transition:transform .18s,filter .18s;
+  white-space:nowrap;line-height:1}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+.btn-p{background:linear-gradient(135deg,#1a73db,#4d9fff);color:#fff;
+  box-shadow:0 4px 22px rgba(77,159,255,.32)}
+.btn-danger{background:linear-gradient(135deg,#c0152a,#ff4757);color:#fff}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text)}
+.btn-ghost:hover{background:var(--glass2)}
+.btn-sm{padding:8px 16px;font-size:13px;border-radius:8px}
+.btn-xs{padding:6px 11px;font-size:12px;border-radius:7px}
+.btn-full{width:100%}
+
+.spinner{width:36px;height:36px;border-radius:50%;border:3px solid rgba(77,159,255,.2);
+  border-top-color:var(--pro);animation:spin .8s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.au{animation:fadeUp .4s cubic-bezier(.16,1,.3,1) both}
+
+/* ── NAV ── */
+.nav{position:sticky;top:0;z-index:200;backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);padding:14px 28px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  background:rgba(6,16,31,.82)}
+.brand{font-size:19px;font-weight:900;letter-spacing:-.03em;color:var(--text)}
+.brand-pro{background:linear-gradient(135deg,var(--pro),#a0c9ff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.brand-badge{font-size:11px;background:var(--edim);color:var(--elite);
+  border:1px solid var(--eborder);border-radius:6px;padding:2px 8px;
+  letter-spacing:.08em;font-weight:700;margin-left:8px;vertical-align:middle}
+.nav-right{display:flex;gap:10px;align-items:center}
+.admin-email{font-size:12px;color:var(--muted);font-family:var(--mono)}
+
+/* ── MAIN LAYOUT ── */
+.main{max-width:1120px;margin:0 auto;padding:28px 24px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.card{background:var(--glass);backdrop-filter:blur(20px);
+  border:1px solid var(--border);border-radius:18px;padding:26px}
+.card-title{font-size:15px;font-weight:800;letter-spacing:-.01em;margin-bottom:20px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-title-left{display:flex;align-items:center;gap:9px}
+
+/* ── STATS ── */
+.stats-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.stat-mini{padding:16px 18px;border-radius:13px;background:var(--glass);
+  border:1px solid var(--border);text-align:center}
+.stat-mini-v{font-size:28px;font-weight:900;font-family:var(--mono);margin-bottom:3px}
+.stat-mini-l{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+
+/* ── FORM ── */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-row.full{grid-template-columns:1fr}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.form-hint{font-size:11px;color:var(--muted)}
+.inp-emoji{font-size:20px;text-align:center}
+
+/* ── PLAN TIER ── */
+.tier-btns{display:flex;gap:8px;flex-wrap:wrap}
+.tier-btn{padding:8px 14px;border-radius:8px;font-family:var(--f);font-size:13px;
+  font-weight:700;cursor:pointer;border:1px solid var(--border2);
+  background:transparent;color:var(--muted2);transition:all .2s}
+.tier-btn.t1{background:var(--rdim);color:var(--rookie);border-color:var(--rborder)}
+.tier-btn.t2{background:var(--pdim);color:var(--pro);border-color:var(--pborder)}
+.tier-btn.t3{background:var(--edim);color:var(--elite);border-color:var(--eborder)}
+
+/* ── FEEDBACK ── */
+.fb{padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;
+  margin-top:12px;display:none;text-align:center;line-height:1.5}
+.fb-ok{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.25);color:var(--rookie)}
+.fb-err{background:var(--ddim);border:1px solid var(--dborder);color:var(--danger)}
+
+/* ── PICK ITEM ── */
+.pick-item{padding:16px 18px;border-radius:12px;background:rgba(255,255,255,.03);
+  border:1px solid var(--border);margin-bottom:10px;transition:border-color .2s,opacity .25s,transform .25s}
+.pick-item:hover{border-color:var(--border2)}
+.pick-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pick-league{font-size:11px;color:var(--muted);margin-bottom:2px}
+.pick-match{font-size:14px;font-weight:700;line-height:1.4;margin-bottom:4px}
+.pick-pred{font-size:13px;color:var(--pro);font-weight:600}
+.pick-badges{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.badge{padding:3px 9px;border-radius:6px;font-size:11px;font-weight:700}
+.b-odds{background:var(--edim);color:var(--elite);border:1px solid var(--eborder)}
+.b-conf{background:rgba(0,255,136,.1);color:var(--rookie);border:1px solid rgba(0,255,136,.2)}
+.b-stake{background:var(--pdim);color:var(--pro);border:1px solid var(--pborder)}
+.b-t1{background:var(--rdim);color:var(--rookie);border:1px solid var(--rborder)}
+.b-t2{background:var(--pdim);color:var(--pro);border:1px solid var(--pborder)}
+.b-t3{background:var(--edim);color:var(--elite);border:1px solid var(--eborder)}
+
+.empty{text-align:center;padding:48px 16px;color:var(--muted)}
+.empty-icon{font-size:44px;margin-bottom:12px}
+.empty-t{font-size:16px;font-weight:700;color:var(--muted2);margin-bottom:6px}
+.empty-s{font-size:13px;line-height:1.6}
+.loading-block{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px}
+.loading-txt{font-size:14px;color:var(--muted2)}
+
+@media(max-width:720px){
+  .grid2{grid-template-columns:1fr}
+  .form-row{grid-template-columns:1fr}
+  .main{padding:14px}
+  .stats-strip{grid-template-columns:repeat(2,1fr)}
+  .nav{padding:12px 16px}
+  .admin-email{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH OVERLAY ══ -->
+<div id="auth-overlay" class="auth-overlay">
+  <!-- Spinner verificando sesión -->
+  <div id="auth-loading" class="auth-card" style="padding:52px;text-align:center">
+    <div class="spinner"></div>
+    <p style="margin-top:18px;color:var(--muted2);font-size:14px">Verificando acceso...</p>
+  </div>
+  <!-- Login form (oculto hasta que el listener confirme que no hay sesión) -->
+  <div id="auth-form" class="auth-card au" style="display:none">
+    <div class="auth-icon">🔐</div>
+    <div class="auth-title">Panel Administrador</div>
+    <p class="auth-sub">Acceso exclusivo para administradores<br>de BankrollPro — JC Tech Partners</p>
+    <div id="auth-err" class="auth-err"></div>
+    <div class="inp-wrap">
+      <input type="email" class="inp" id="a-email" placeholder="admin@dominio.com">
+    </div>
+    <div class="inp-wrap">
+      <input type="password" class="inp" id="a-pass" placeholder="Contraseña"
+        onkeydown="if(event.key==='Enter') window.doLogin()">
+    </div>
+    <button class="btn btn-p btn-full" id="login-btn" onclick="window.doLogin()"
+      style="height:50px;font-size:15px;margin-top:4px">
+      Ingresar al Panel
+    </button>
+  </div>
+</div>
+
+<!-- ══ APP (oculto hasta autenticar) ══ -->
+<div id="app" style="display:none">
+  <nav class="nav z1">
+    <div class="brand">
+      Bankroll<span class="brand-pro">Pro</span>
+      <span class="brand-badge">ADMIN VIP</span>
+    </div>
+    <div class="nav-right">
+      <span class="admin-email" id="nav-email"></span>
+      <button class="btn btn-ghost btn-sm" onclick="window.doLogout()">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <div class="main z1">
+    <!-- KPIs -->
+    <div class="stats-strip au">
+      <div class="stat-mini">
+        <div class="stat-mini-v" style="color:var(--pro)" id="st-total">—</div>
+        <div class="stat-mini-l">Picks activos</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-v" style="color:var(--rookie)" id="st-free">—</div>
+        <div class="stat-mini-l">Visibles en Rookie</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-v" style="color:var(--elite)" id="st-premium">—</div>
+        <div class="stat-mini-l">Solo Pro / Elite</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <!-- ─── FORMULARIO ─── -->
+      <div class="card au">
+        <div class="card-title">
+          <div class="card-title-left"><span style="font-size:20px">➕</span> Publicar pronóstico</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Deporte (emoji)</label>
+            <input class="inp inp-emoji" id="f-sport" placeholder="⚽" maxlength="4">
+            <span class="form-hint">⚽ 🏀 🏈 ⚾ 🎾 🏒</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Liga / Torneo</label>
+            <input class="inp inp-sm" id="f-league" placeholder="LigaPro Ecuador">
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="form-group">
+            <label class="form-label">Partido *</label>
+            <input class="inp inp-sm" id="f-match" placeholder="Liga de Quito vs Emelec">
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="form-group">
+            <label class="form-label">Pronóstico *</label>
+            <input class="inp inp-sm" id="f-pick" placeholder="Gana LDU / Más de 2.5 goles">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Cuota (Odds) *</label>
+            <input class="inp inp-sm" id="f-odds" type="number" min="1.01" step="0.01" placeholder="1.85">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confianza (%) *</label>
+            <input class="inp inp-sm" id="f-conf" type="number" min="1" max="99" placeholder="85">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Stake recomendado (%) *</label>
+            <input class="inp inp-sm" id="f-stake" type="number" min="0.5" max="20" step="0.5" placeholder="3">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hora del partido</label>
+            <input class="inp inp-sm" id="f-time" type="time">
+          </div>
+        </div>
+
+        <!-- TIER: quién puede ver el pick -->
+        <div class="form-group" style="margin-bottom:20px">
+          <label class="form-label" style="margin-bottom:8px">¿Quién puede ver este pick? *</label>
+          <div class="tier-btns" id="tier-btns">
+            <button class="tier-btn t1" data-tier="1" onclick="window.setTier(1)">🌱 Rookie, Pro y Elite</button>
+            <button class="tier-btn" data-tier="2" onclick="window.setTier(2)">⚡ Solo Pro y Elite</button>
+            <button class="tier-btn" data-tier="3" onclick="window.setTier(3)">👑 Solo Elite</button>
+          </div>
+        </div>
+
+        <button class="btn btn-p btn-full" id="pub-btn" onclick="window.publishPick()"
+          style="height:48px;font-size:15px">
+          🚀 Publicar pronóstico
+        </button>
+        <div class="fb fb-ok" id="fb-ok">✅ ¡Pronóstico publicado! Ya visible en la app.</div>
+        <div class="fb fb-err" id="fb-err"></div>
+      </div>
+
+      <!-- ─── LISTA DE PICKS ─── -->
+      <div class="card au">
+        <div class="card-title">
+          <div class="card-title-left"><span style="font-size:20px">📋</span> Picks activos</div>
+          <button class="btn btn-ghost btn-xs" onclick="window.loadPicks()">🔄 Actualizar</button>
+        </div>
+        <div id="picks-list">
+          <div class="loading-block">
+            <div class="spinner"></div>
+            <div class="loading-txt">Cargando picks...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* ══════════════════════════════════════════════════════════════════════
+   🔥  CONFIGURACIÓN DE FIREBASE — PEGA TUS CREDENCIALES AQUÍ
+   ══════════════════════════════════════════════════════════════════════
+   1. Ve a Firebase Console → tu proyecto → Configuración del proyecto
+   2. Copia el objeto firebaseConfig completo
+   3. Pega los valores exactos en los campos de abajo
+   ══════════════════════════════════════════════════════════════════════ */
+import { initializeApp }
+  from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs,
+         deleteDoc, doc, query, orderBy, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey:            "AIzaSyBXmFvRTHmDPbG8CcSwUjVNrpE854l85R0",
+  authDomain:        "bankrollpro-4a852.firebaseapp.com",
+  projectId:         "bankrollpro-4a852",
+  storageBucket:     "bankrollpro-4a852.firebasestorage.app",
+  messagingSenderId: "141428793851",
+  appId:             "1:141428793851:web:7e1b0d2a9bfa2f9a75ab5e",
+  measurementId:     "G-BXB68TBTGE"
+};
+/* ══════════════════════════════════════════════════════════════════════ */
+
+/* ── CORREO ADMINISTRADOR ─────────────────────────────────────────────
+   Solo este correo puede acceder al panel admin.
+   Cámbialo cuando necesites transferir el acceso.                     */
+const ADMIN_EMAIL = 'jctechpartners@gmail.com';
+/* ──────────────────────────────────────────────────────────────────── */
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+let currentTier = 1;
+
+/* ════════════ TIER SELECTOR ════════════ */
+function setTier(t) {
+  currentTier = t;
+  document.querySelectorAll('.tier-btn').forEach(b => {
+    const bt = parseInt(b.dataset.tier);
+    b.className = 'tier-btn' + (bt === t ? ` t${t}` : '');
+  });
+}
+
+/* ════════════ AUTH STATE LISTENER ════════════ */
+onAuthStateChanged(auth, async user => {
+  document.getElementById('auth-loading').style.display = 'none';
+
+  if (user) {
+    if (user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+      // 🚫 Usuario autenticado pero NO es admin
+      await signOut(auth);
+      showAuthErr('🚫 Acceso Denegado. Solo los administradores pueden usar este panel.');
+      document.getElementById('auth-form').style.display = 'block';
+      document.getElementById('auth-overlay').style.display = 'flex';
+      document.getElementById('app').style.display = 'none';
+      return;
+    }
+    // ✅ Admin confirmado
+    document.getElementById('auth-overlay').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('nav-email').textContent = user.email;
+    loadPicks();
+  } else {
+    document.getElementById('auth-form').style.display = 'block';
+    document.getElementById('auth-overlay').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+  }
+});
+
+/* ════════════ LOGIN ════════════ */
+async function doLogin() {
+  const email = document.getElementById('a-email').value.trim();
+  const pass  = document.getElementById('a-pass').value;
+  const btn   = document.getElementById('login-btn');
+  hideAuthErr();
+  if (!email || !pass) { showAuthErr('Ingresa tu correo y contraseña.'); return; }
+  btn.disabled = true; btn.textContent = 'Verificando...';
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+  } catch (err) {
+    btn.disabled = false; btn.textContent = 'Ingresar al Panel';
+    const M = {
+      'auth/invalid-credential':    'Correo o contraseña incorrectos.',
+      'auth/user-not-found':        'No existe una cuenta con ese correo.',
+      'auth/wrong-password':        'Contraseña incorrecta.',
+      'auth/too-many-requests':     'Demasiados intentos. Espera un momento.',
+      'auth/network-request-failed':'Sin conexión a internet.',
+    };
+    showAuthErr(M[err.code] || 'Error: ' + err.message);
+  }
+}
+function showAuthErr(m) { const e=document.getElementById('auth-err'); e.innerHTML=m; e.style.display='block'; }
+function hideAuthErr()  { document.getElementById('auth-err').style.display='none'; }
+
+/* ════════════ LOGOUT ════════════ */
+async function doLogout() { await signOut(auth); }
+
+/* ════════════ CARGAR PICKS ════════════ */
+async function loadPicks() {
+  const list = document.getElementById('picks-list');
+  list.innerHTML = `<div class="loading-block"><div class="spinner"></div>
+    <div class="loading-txt">Cargando picks...</div></div>`;
+  try {
+    const snap  = await getDocs(query(collection(db,'active_picks'), orderBy('createdAt','desc')));
+    const picks = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    renderList(picks);
+    // Actualizar KPIs
+    document.getElementById('st-total').textContent   = picks.length;
+    document.getElementById('st-free').textContent    = picks.filter(p=>(parseInt(p.planMin)||1)===1).length;
+    document.getElementById('st-premium').textContent = picks.filter(p=>(parseInt(p.planMin)||1)>=2).length;
+  } catch(err) {
+    list.innerHTML = `<div class="fb fb-err" style="display:block;margin:0">
+      ⚠️ Error al cargar: ${err.message}</div>`;
+  }
+}
+
+function renderList(picks) {
+  const list = document.getElementById('picks-list');
+  if (!picks.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📭</div>
+      <div class="empty-t">Sin picks activos</div>
+      <div class="empty-s">Publica el primer pronóstico del día usando el formulario.</div></div>`;
+    return;
+  }
+  const TL = {1:'🌱 Rookie+', 2:'⚡ Pro+', 3:'👑 Solo Elite'};
+  const TC = {1:'b-t1',       2:'b-t2',    3:'b-t3'};
+  list.innerHTML = picks.map(p => {
+    const t   = parseInt(p.planMin)||1;
+    const hr  = p.time ? `<span style="font-size:11px;color:var(--muted);margin-left:8px">🕐 ${p.time}</span>` : '';
+    return `<div class="pick-item" id="pi-${p.id}">
+      <div class="pick-top">
+        <div>
+          <div class="pick-league">${p.sport||'⚽'} ${p.league||''}${hr}</div>
+          <div class="pick-match">${p.match||'—'}</div>
+          <div class="pick-pred">→ ${p.pick||'—'}</div>
+        </div>
+        <button class="btn btn-danger btn-xs" onclick="window.deletePick('${p.id}')" style="flex-shrink:0">
+          🗑 Eliminar
+        </button>
+      </div>
+      <div class="pick-badges">
+        <span class="badge b-odds">x${p.odds||'?'}</span>
+        <span class="badge b-conf">${p.conf||'?'}% conf.</span>
+        <span class="badge b-stake">${p.stake||'?'}% stake</span>
+        <span class="badge ${TC[t]}">${TL[t]}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ════════════ PUBLICAR PICK ════════════ */
+async function publishPick() {
+  const sport  = document.getElementById('f-sport').value.trim()  || '⚽';
+  const league = document.getElementById('f-league').value.trim();
+  const match  = document.getElementById('f-match').value.trim();
+  const pick   = document.getElementById('f-pick').value.trim();
+  const odds   = parseFloat(document.getElementById('f-odds').value);
+  const conf   = parseInt(document.getElementById('f-conf').value);
+  const stake  = parseFloat(document.getElementById('f-stake').value);
+  const time   = document.getElementById('f-time').value || null;
+
+  hideFb();
+  if (!league||!match||!pick||!odds||!conf||!stake) {
+    showFbErr('⚠️ Completa todos los campos marcados con *'); return;
+  }
+  if (odds   < 1.01)           { showFbErr('La cuota debe ser mayor a 1.01'); return; }
+  if (conf   < 1||conf   > 99) { showFbErr('La confianza debe estar entre 1 y 99.'); return; }
+  if (stake  < 0.5||stake > 20){ showFbErr('El stake debe estar entre 0.5% y 20%.'); return; }
+
+  const btn = document.getElementById('pub-btn');
+  btn.disabled = true; btn.textContent = '⏳ Publicando...';
+  try {
+    await addDoc(collection(db, 'active_picks'), {
+      sport, league, match, pick,
+      odds, conf, stake, time,
+      planMin:   currentTier,
+      createdAt: serverTimestamp(),
+    });
+    showFbOk();
+    clearForm();
+    await loadPicks();
+  } catch(err) {
+    showFbErr('❌ Error al publicar: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '🚀 Publicar pronóstico';
+  }
+}
+
+function clearForm() {
+  ['f-sport','f-league','f-match','f-pick','f-odds','f-conf','f-stake','f-time']
+    .forEach(id => document.getElementById(id).value = '');
+  setTier(1);
+}
+
+function showFbOk() {
+  const e = document.getElementById('fb-ok');
+  e.style.display='block';
+  setTimeout(()=>e.style.display='none', 4000);
+}
+function showFbErr(m) { const e=document.getElementById('fb-err'); e.textContent=m; e.style.display='block'; }
+function hideFb()     { document.getElementById('fb-ok').style.display='none'; document.getElementById('fb-err').style.display='none'; }
+
+/* ════════════ ELIMINAR PICK ════════════ */
+async function deletePick(id) {
+  if (!confirm('¿Eliminar este pronóstico? Desaparecerá de la app inmediatamente.')) return;
+  try {
+    await deleteDoc(doc(db, 'active_picks', id));
+    const el = document.getElementById('pi-'+id);
+    if (el) { el.style.cssText='opacity:0;transform:scale(.95);transition:.25s;pointer-events:none'; }
+    setTimeout(()=>loadPicks(), 300);
+  } catch(err) {
+    alert('Error al eliminar: ' + err.message);
+  }
+}
+
+/* ════════════ EXPONER A WINDOW (necesario con type="module") ════════════ */
+window.doLogin     = doLogin;
+window.doLogout    = doLogout;
+window.setTier     = setTier;
+window.publishPick = publishPick;
+window.loadPicks   = loadPicks;
+window.deletePick  = deletePick;
+</script>
+</body>
+</html>
