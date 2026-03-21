@@ -984,7 +984,7 @@ html{scroll-behavior:smooth}
       </a>
 
       <!-- Web App -->
-      <a href="javascript:void(0)" onclick="currentUser ? (buildDashboard(), showView('dashboard')) : openAuthModal('login')"
+      <a href="javascript:void(0)" onclick="window.handleWebAppClick()"
          style="display:inline-flex;align-items:center;gap:14px;padding:12px 22px;
            border-radius:14px;background:#000;border:1px solid rgba(255,255,255,.18);
            text-decoration:none;color:#fff;min-width:175px;transition:all .22s;cursor:pointer;position:relative">
@@ -1195,6 +1195,11 @@ function showView(id) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('v-' + id).classList.add('active');
   window.scrollTo(0,0);
+  // Limpiar botón de regreso si entramos al dashboard
+  if (id === 'dashboard') {
+    const b = document.getElementById('back-to-dash-btn');
+    if (b) b.remove();
+  }
 }
 
 /* ══════════════════════════════════════════════
@@ -2051,12 +2056,46 @@ function renderParlays() {
 /* ═══════════ BACK TO LANDING ═══════════ */
 /* ═══════════ NAVIGATE TO LANDING (sin borrar datos) ═══════════ */
 function goLanding() {
-  // ✅ SOLO navega. No borra bankroll ni plan. No llama saveUserData.
-  // Los datos del usuario siguen en memoria y en localStorage/Firestore intactos.
-  // Solo se limpian cuando el usuario elige un NUEVO plan y confirma un bankroll diferente.
   document.getElementById('sl-banner').classList.remove('show');
   showView('landing');
+  // Si el usuario tiene sesión activa con dashboard → mostrar botón de regreso
+  updateBackToDashboardBtn();
 }
+
+function updateBackToDashboardBtn() {
+  const existing = document.getElementById('back-to-dash-btn');
+  if (existing) existing.remove();
+  if (!currentUser || !initBankroll || initBankroll <= 0) return;
+  // Crear botón flotante de regreso al dashboard
+  const btn = document.createElement('button');
+  btn.id = 'back-to-dash-btn';
+  btn.textContent = '→ Volver a mi Dashboard';
+  btn.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);'
+    + 'z-index:1000;padding:12px 24px;border-radius:12px;font-family:inherit;font-size:14px;'
+    + 'font-weight:700;cursor:pointer;border:none;white-space:nowrap;'
+    + 'background:linear-gradient(135deg,#1a73db,#4d9fff);color:#fff;'
+    + 'box-shadow:0 6px 24px rgba(77,159,255,.4);animation:fadeUp .3s ease both';
+  btn.onclick = () => {
+    btn.remove();
+    buildDashboard();
+    showView('dashboard');
+  };
+  document.body.appendChild(btn);
+}
+
+window.handleWebAppClick = function() {
+  if (currentUser && initBankroll > 0) {
+    // Ya tiene sesión y dashboard activo → ir directo
+    buildDashboard();
+    showView('dashboard');
+  } else if (currentUser) {
+    // Tiene sesión pero sin plan elegido → selector de plan
+    showPlanSelectorModal(false);
+  } else {
+    // Sin sesión → modal de login
+    openAuthModal('login');
+  }
+};
 
 /* ═══════════ CAMBIAR PLAN (modal inline, sin ir al landing) ═══════════ */
 function confirmChangePlan() {
@@ -2431,6 +2470,7 @@ window.selectPlan            = selectPlan;
 window.previewBankroll       = previewBankroll;
 window.startDashboard        = startDashboard;
 window.goLanding             = goLanding;
+window.handleWebAppClick     = handleWebAppClick;
 window.confirmChangePlan     = confirmChangePlan;
 window.showPlanSelectorModal = showPlanSelectorModal;
 window.updateStake           = updateStake;
