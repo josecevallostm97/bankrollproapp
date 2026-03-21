@@ -1350,13 +1350,12 @@ function renderRenewals() {
                📲 WA
              </a>`
           : `<span style="font-size:11px;color:var(--muted)">Sin WA</span>`}
-        <button type="button" class="btn-mail"
-          onclick="
-            window.location.href = 'mailto:${u.email}?subject=' + encodeURIComponent('Renueva tu plan BankrollPro')
-              + '&body=' + encodeURIComponent('${buildRenewalMailMsg(u, days).replace(/'/g,"\\'")}');
-            window.logCampaign('renewal_mail','${u.email}')">
-          ✉️ Email
-        </button>
+        <a class="btn-mail"
+          href="https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(u.email)}&su=${encodeURIComponent('Renueva tu plan BankrollPro')}&body=${encodeURIComponent(buildRenewalMailMsg(u,days))}"
+          target="_blank" rel="noopener"
+          onclick="window.logCampaign('renewal_mail','${u.email}')">
+          ✉️ Gmail
+        </a>
       </div>
     </div>`;
   }).join('');
@@ -1568,26 +1567,33 @@ function showEmailPreviewModal(fromPlan, targets) {
       </div>
 
       <!-- BOTONES -->
-      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px">
         <button type="button" onclick="document.getElementById('email-preview-modal').remove()"
           class="btn btn-ghost btn-sm">Cancelar</button>
-        <button type="button" class="btn btn-p btn-sm" id="mailto-trigger"
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-msg"
           onclick="
-            const subj = '${subjectTxt.replace(/'/g,"\\'")}';
-            const bccVal = '${bccMailto.replace(/'/g,"\\'")}';
-            const bodyVal = document.getElementById('email-body-preview').innerText;
-            const link = 'mailto:?bcc=' + encodeURIComponent(bccVal)
-              + '&subject=' + encodeURIComponent(subj)
-              + '&body=' + encodeURIComponent(bodyVal);
-            window.location.href = link;
-            window.logCampaign('marketing_mail_${fromPlan}','${chunk.length} usuarios');
-            setTimeout(()=>{
-              document.getElementById('email-preview-modal').remove();
-              window.renderCampaignLog();
-              window.showToast('✅ Cliente de correo abierto. Verifica y envía desde tu cuenta.','ok');
-            }, 800);">
-          ✉️ Abrir en mi correo y enviar
+            navigator.clipboard.writeText(document.getElementById('email-body-preview').innerText)
+              .then(()=>{
+                const b = document.getElementById('btn-copy-msg');
+                b.textContent='✅ Copiado';
+                setTimeout(()=>{ b.textContent='📋 Copiar mensaje'; },2500);
+              })">
+          📋 Copiar mensaje
         </button>
+        <a class="btn btn-p btn-sm"
+          href="https://mail.google.com/mail/?view=cm&bcc=${encodeURIComponent(bccMailto)}&su=${encodeURIComponent(subjectTxt)}&body=${encodeURIComponent(bodyTxt)}"
+          target="_blank" rel="noopener"
+          onclick="window.logCampaign('marketing_mail_${fromPlan}','${chunk.length} usuarios');
+            setTimeout(()=>{
+              window.renderCampaignLog();
+              window.showToast('✅ Gmail abierto en nueva pestaña. Revisa y envía.','ok');
+              document.getElementById('email-preview-modal').remove();
+            },600)">
+          ✉️ Abrir en Gmail →
+        </a>
+      </div>
+      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:8px">
+        ¿No usas Gmail? Copia el mensaje con 📋 y pégalo manualmente en tu correo.
       </div>
     </div>`;
 
