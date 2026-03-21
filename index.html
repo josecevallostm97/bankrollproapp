@@ -586,8 +586,11 @@ html{scroll-behavior:smooth}
 .btn-dashboard-nav.show{display:inline-flex;align-items:center;gap:6px}
 .btn-dashboard-nav:hover{filter:brightness(1.1);transform:translateY(-1px)}
 
+/* Hide hamburger on desktop, show on mobile */
+.hamburger{ display:none }
 @media(max-width:660px){
   .hamburger{display:flex}
+  .dash-desktop-only{display:none!important}
   .nav-guest,.nav-user,.nav-cta-btn,.btn-app-nav{display:none!important}
   .btn-dashboard-nav{display:none!important}
   .btn-dashboard-nav.show{display:none!important}
@@ -1116,18 +1119,20 @@ html{scroll-behavior:smooth}
   <nav class="nav">
     <div class="brand" onclick="goLanding()" style="display:flex;align-items:center;gap:8px;cursor:pointer"><img src="data:image/png;base64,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" alt="DataGoal" style="height:30px;width:auto;object-fit:contain">Data<span>Goal</span></div>
     <div class="nav-right">
-      <span id="dash-plan-tag" class="tag"></span>
-      <span class="nav-email" id="nav-email-dash"></span>
-      <button id="btn-install-pwa-dash" onclick="window.installPWA()"
-        style="display:none;align-items:center;gap:5px;padding:7px 12px;border-radius:8px;
-          background:rgba(255,215,0,.1);border:1px solid var(--eborder);color:var(--elite);
-          font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">
-        📲 Instalar
+      <!-- Plan tag + email: hidden on mobile, shown on desktop -->
+      <span id="dash-plan-tag" class="tag dash-desktop-only"></span>
+      <span class="nav-email" id="nav-email-dash" style="display:none" class="dash-desktop-only"></span>
+      <!-- Desktop buttons -->
+      <button class="btn btn-ghost btn-sm dash-desktop-only" onclick="confirmChangePlan()">← Cambiar plan</button>
+      <button class="btn btn-ghost btn-sm dash-desktop-only" onclick="handleLogout()" style="border-color:rgba(255,71,87,.3);color:var(--danger)">Salir</button>
+      <!-- Hamburger: only on mobile -->
+      <button class="hamburger" id="hamburger-dash-btn" onclick="window.toggleDashMenu()" aria-label="Menú">
+        <span></span><span></span><span></span>
       </button>
-      <button class="btn btn-ghost btn-sm" onclick="confirmChangePlan()">← Cambiar plan</button>
-      <button class="btn btn-ghost btn-sm" onclick="handleLogout()" style="border-color:rgba(255,71,87,.3);color:var(--danger)">Salir</button>
     </div>
   </nav>
+  <!-- Dashboard mobile dropdown -->
+  <div class="mobile-menu" id="dash-mobile-menu"></div>
 
   <div class="dash">
     <!-- BANKROLL CARD -->
@@ -1363,13 +1368,49 @@ function closeMobileMenu() {
   if (btn)  btn.classList.remove('open');
 }
 
-// Cerrar al tocar fuera
+function toggleDashMenu() {
+  const menu = document.getElementById('dash-mobile-menu');
+  const btn  = document.getElementById('hamburger-dash-btn');
+  if (!menu) return;
+
+  // Build menu content
+  const plan  = currentPlan ? currentPlan.charAt(0).toUpperCase() + currentPlan.slice(1) : '';
+  const email = currentUser?.email || '';
+  menu.innerHTML = `
+    <div style="padding:8px 16px;font-size:11px;color:var(--muted);font-weight:600">
+      ${email}
+    </div>
+    ${plan ? `<div style="padding:4px 16px 10px;font-size:12px;color:var(--muted2)">Plan <strong style="color:var(--pro)">${plan}</strong></div>` : ''}
+    <div class="mobile-menu-divider"></div>
+    <button class="mobile-menu-item" onclick="window.confirmChangePlan();window.closeDashMenu()">
+      🔄 Cambiar plan
+    </button>
+    <button class="mobile-menu-item" onclick="window.installPWA();window.closeDashMenu()">
+      📲 Instalar DataGoal
+    </button>
+    <div class="mobile-menu-divider"></div>
+    <button class="mobile-menu-item" onclick="window.handleLogout()" style="color:var(--danger)">
+      🚪 Cerrar sesión
+    </button>`;
+
+  const open = menu.classList.toggle('open');
+  if (btn) btn.classList.toggle('open', open);
+}
+
+function closeDashMenu() {
+  const menu = document.getElementById('dash-mobile-menu');
+  const btn  = document.getElementById('hamburger-dash-btn');
+  if (menu) menu.classList.remove('open');
+  if (btn)  btn.classList.remove('open');
+}
+
+// Close dash menu when tapping outside
 document.addEventListener('click', e => {
-  const menu = document.getElementById('mobile-menu');
-  const btn  = document.getElementById('hamburger-btn');
-  if (menu && menu.classList.contains('open') &&
-      !menu.contains(e.target) && e.target !== btn && !btn?.contains(e.target)) {
-    closeMobileMenu();
+  const menu = document.getElementById('dash-mobile-menu');
+  const btn  = document.getElementById('hamburger-dash-btn');
+  if (menu?.classList.contains('open') &&
+      !menu.contains(e.target) && !btn?.contains(e.target)) {
+    closeDashMenu();
   }
 });
 
@@ -2588,6 +2629,8 @@ window.handleWebAppClick     = handleWebAppClick;
 window.confirmChangePlan     = confirmChangePlan;
 window.toggleMobileMenu      = toggleMobileMenu;
 window.closeMobileMenu       = closeMobileMenu;
+window.toggleDashMenu        = toggleDashMenu;
+window.closeDashMenu         = closeDashMenu;
 window.buildDashboard        = buildDashboard;
 window.showView              = showView;
 window.showPlanSelectorModal = showPlanSelectorModal;
