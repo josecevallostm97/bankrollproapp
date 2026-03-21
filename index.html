@@ -730,6 +730,13 @@ html{scroll-behavior:smooth}
     <div class="nav-right">
       <!-- Cuando NO hay sesión -->
       <div class="nav-guest" id="nav-guest">
+        <button id="btn-install-pwa" onclick="window.installPWA()"
+          style="display:none;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;
+            background:linear-gradient(135deg,rgba(255,215,0,.15),rgba(255,215,0,.05));
+            border:1px solid var(--eborder);color:var(--elite);font-family:var(--f);
+            font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .2s">
+          📲 Instalar App
+        </button>
         <a class="btn-app-nav" href="#apps" title="Descargar apps">📲 Apps</a>
         <button class="btn-login" onclick="openAuthModal('login')">Iniciar sesión</button>
         <button class="btn-register-nav" onclick="openAuthModal('register')">Registrarse gratis</button>
@@ -977,7 +984,7 @@ html{scroll-behavior:smooth}
       </a>
 
       <!-- Web App -->
-      <a href="javascript:void(0)" onclick="openAuthModal('login')"
+      <a href="javascript:void(0)" onclick="currentUser ? (buildDashboard(), showView('dashboard')) : openAuthModal('login')"
          style="display:inline-flex;align-items:center;gap:14px;padding:12px 22px;
            border-radius:14px;background:#000;border:1px solid rgba(255,255,255,.18);
            text-decoration:none;color:#fff;min-width:175px;transition:all .22s;cursor:pointer;position:relative">
@@ -1063,6 +1070,12 @@ html{scroll-behavior:smooth}
     <div class="nav-right">
       <span id="dash-plan-tag" class="tag"></span>
       <span class="nav-email" id="nav-email-dash"></span>
+      <button id="btn-install-pwa-dash" onclick="window.installPWA()"
+        style="display:none;align-items:center;gap:5px;padding:7px 12px;border-radius:8px;
+          background:rgba(255,215,0,.1);border:1px solid var(--eborder);color:var(--elite);
+          font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">
+        📲 Instalar
+      </button>
       <button class="btn btn-ghost btn-sm" onclick="confirmChangePlan()">← Cambiar plan</button>
       <button class="btn btn-ghost btn-sm" onclick="handleLogout()" style="border-color:rgba(255,71,87,.3);color:var(--danger)">Salir</button>
     </div>
@@ -1533,9 +1546,19 @@ function setBilling(mode) {
 
 /* ═══════════ PLAN SELECT ═══════════ */
 function selectPlan(plan) {
-  // Si no hay sesión → abrir modal de registro primero
   if (!currentUser) { openAuthModal('register'); return; }
   currentPlan = plan;
+
+  // Si ya tiene bankroll configurado → ir directo al dashboard sin pedir bankroll de nuevo
+  if (initBankroll > 0) {
+    saveUserData();
+    savePlanUpgrade(plan);
+    buildDashboard();
+    showView('dashboard');
+    return;
+  }
+
+  // Primera vez → mostrar onboarding para configurar bankroll
   const info  = PLAN_INFO[plan];
   document.getElementById('ob-icon').textContent = info.icon;
   const obBadge = document.getElementById('ob-badge');
@@ -1548,10 +1571,9 @@ function selectPlan(plan) {
   startBtn.className  = 'btn btn-full ' + info.btn;
   startBtn.style.fontSize = '16px';
   startBtn.style.height   = '54px';
-  document.getElementById('bk-input').value           = bankroll > 0 ? bankroll : '';
-  document.getElementById('hint-box').style.display   = bankroll > 0 ? 'block' : 'none';
-  if (bankroll > 0) previewBankroll();
-  startBtn.disabled = bankroll <= 0;
+  document.getElementById('bk-input').value           = '';
+  document.getElementById('hint-box').style.display   = 'none';
+  startBtn.disabled = true;
   showView('onboarding');
 }
 
@@ -2425,13 +2447,48 @@ window.toggleCountryDrop     = toggleCountryDrop;
 window.selectCountry         = selectCountry;
 
 /* ═══ REGISTRO DEL SERVICE WORKER (PWA) ═══ */
+let deferredInstallPrompt = null;
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/bankrollproapp/sw.js')
-      .then(() => console.log('[BankrollPro] Service Worker registrado ✅'))
-      .catch(err => console.warn('[BankrollPro] SW error:', err));
+      .then(() => console.log('[DataGoal] Service Worker registrado ✅'))
+      .catch(err => console.warn('[DataGoal] SW error:', err));
   });
 }
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  ['btn-install-pwa','btn-install-pwa-dash'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.style.display = 'inline-flex';
+  });
+});
+
+window.addEventListener('appinstalled', () => {
+  ['btn-install-pwa','btn-install-pwa-dash'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.style.display = 'none';
+  });
+  deferredInstallPrompt = null;
+});
+
+window.installPWA = function() {
+  if (!deferredInstallPrompt) {
+    // Fallback: instrucciones manuales
+    alert('Para instalar DataGoal:\n\nAndroid: Menú ⋮ → "Añadir a pantalla de inicio"\niOS Safari: Compartir → "Añadir a pantalla de inicio"');
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(result => {
+    if (result.outcome === 'accepted') {
+      const installBtn = document.getElementById('btn-install-pwa');
+      if (installBtn) installBtn.style.display = 'none';
+    }
+    deferredInstallPrompt = null;
+  });
+};
 </script>
 </body>
 </html>
