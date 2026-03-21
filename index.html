@@ -1280,10 +1280,20 @@ function updateNavUser() {
   const navGuest = document.getElementById('nav-guest');
   const navUser  = document.getElementById('nav-user-landing');
   const navEmail = document.getElementById('nav-email-landing');
-  const dashBtn    = document.getElementById('btn-back-dash');
+  const dashBtn  = document.getElementById('btn-back-dash');
+
+  // Mostrar guest o logged-in en landing nav
+  if (navGuest) navGuest.classList.toggle('hide', loggedIn);
+  if (navUser)  {
+    navUser.classList.toggle('hide', !loggedIn);
+    navUser.classList.toggle('show', loggedIn);
+  }
+  if (navEmail) navEmail.textContent = email;
+
+  // Botón Mi Dashboard: solo si tiene sesión + bankroll
   if (dashBtn) dashBtn.style.display = hasDash ? 'inline-flex' : 'none';
 
-  // Remove any floating back button (legacy)
+  // Limpiar botón flotante legacy
   const floating = document.getElementById('back-to-dash-btn');
   if (floating) floating.remove();
 
@@ -1291,7 +1301,7 @@ function updateNavUser() {
   const ned = document.getElementById('nav-email-dash');
   if (ned) ned.textContent = email;
 
-  // Rebuild mobile menu
+  // Rebuil mobile menu
   buildMobileMenu(loggedIn, hasDash, email);
 }
 
@@ -1673,13 +1683,11 @@ function showSyncBanner() {
    ══════════════════════════════════════════════ */
 onAuthStateChanged(auth, async (user) => {
   if (user) {
-    // ✅ Sesión activa — ir directo al dashboard sin mostrar nada
     currentUser = user;
-    updateNavUser();
     hideAuthOverlay();
     await loadUserData(user.uid);
+    updateNavUser(); // llamar DESPUÉS de loadUserData para que initBankroll esté cargado
   } else {
-    // Sin sesión — mostrar landing normalmente, sin bloquear
     currentUser = null;
     updateNavUser();
     hideAuthOverlay();
