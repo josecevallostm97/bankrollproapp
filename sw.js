@@ -10,8 +10,8 @@ const ASSETS_TO_CACHE = [
   '/bankrollproapp/',
   '/bankrollproapp/index.html',
   '/bankrollproapp/manifest.json',
-  '/bankrollproapp/icons/icon-192.png',
-  '/bankrollproapp/icons/icon-512.png'
+  '/bankrollproapp/icon-192.png',
+  '/bankrollproapp/icon-512.png'
 ];
 
 /* ── Instalación: guardar archivos en caché ── */
