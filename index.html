@@ -1428,9 +1428,13 @@ async function loadUserData(uid) {
     if (data.plan) currentPlan = data.plan;
   }
 
-  // Usuario nuevo o sin datos → landing
+  // Usuario nuevo o sin datos → mostrar selector de plan en modal
   hideAuthOverlay();
   showView('landing');
+  // Si está logueado pero no tiene plan, mostrar modal de selección automáticamente
+  if (currentUser) {
+    setTimeout(() => showPlanSelectorModal(false), 300);
+  }
   // Re-habilitar botón del overlay por si quedó en "Ingresando..."
   const btn = document.getElementById('auth-btn');
   if (btn) { btn.disabled = false; btn.textContent = 'Ingresar a BankrollPro'; }
@@ -2003,28 +2007,96 @@ function goLanding() {
   showView('landing');
 }
 
-/* ═══════════ CAMBIAR PLAN (con confirmación) ═══════════ */
+/* ═══════════ CAMBIAR PLAN (modal inline, sin ir al landing) ═══════════ */
 function confirmChangePlan() {
-  if (!initBankroll || initBankroll <= 0) { goLanding(); return; }
+  if (!initBankroll || initBankroll <= 0) {
+    showPlanSelectorModal(false);
+    return;
+  }
   showConfirmModal(
     '¿Cambiar de plan?',
-    `Tu bankroll de <strong style="color:var(--pro)">${fmtD(bankroll)}</strong> se conservará en el nuevo plan.<br>
-     Solo se reiniciarán los picks y el historial del día actual.<br>
-     <span style="color:var(--muted2)">Elige el nuevo plan y confirma tu bankroll actual.</span>`,
+    `Tu bankroll de <strong style="color:var(--pro)">${fmtD(bankroll)}</strong> se conservará.<br>
+     Solo se reiniciarán los picks y el historial del día.<br>
+     <span style="color:var(--muted2)">Podrás elegir tu nuevo plan a continuación.</span>`,
     'Sí, cambiar plan',
     () => {
-      // ✅ Conservar el bankroll acumulado — solo limpiar picks y sesión diaria
       const savedBankroll = bankroll;
-      currentPlan = null;
-      dailyLoss   = 0; stopLoss = false;
-      pickStates  = {}; pnlHistory = [];
-      bankroll     = savedBankroll;   // ← se hereda al nuevo plan
-      initBankroll = savedBankroll;   // ← el nuevo punto de partida es el saldo actual
+      currentPlan  = null;
+      dailyLoss    = 0; stopLoss = false;
+      pickStates   = {}; pnlHistory = [];
+      bankroll     = savedBankroll;
+      initBankroll = savedBankroll;
       saveUserData();
       document.getElementById('sl-banner').classList.remove('show');
-      showView('landing');
+      showPlanSelectorModal(true);
     }
   );
+}
+
+/* ═══════════ MODAL SELECTOR DE PLAN ═══════════ */
+function showPlanSelectorModal(canGoBack) {
+  const prev = document.getElementById('plan-selector-modal');
+  if (prev) prev.remove();
+
+  const INFO = {
+    rookie: {icon:'🌱', clr:'var(--rookie)', cls:'btn-r', label:'Rookie',  sub:'Gratis · 2 picks diarios',           cta:'Elegir Rookie'},
+    pro:    {icon:'⚡', clr:'var(--pro)',    cls:'btn-p', label:'Pro',     sub:'$12.99/mes · 6 picks diarios',        cta:'Activar por WhatsApp →'},
+    elite:  {icon:'👑', clr:'var(--elite)',  cls:'btn-e', label:'Elite',   sub:'$29.99/mes · 12 picks + Parlays',     cta:'Activar por WhatsApp →'},
+  };
+
+  const toShow = ['rookie','pro','elite'].filter(p => p !== currentPlan);
+
+  const cards = toShow.map(p => {
+    const i = INFO[p];
+    const isWA = p !== 'rookie';
+    const waMsg = `Hola%2C%20quiero%20activar%20el%20plan%20${p==='pro'?'Pro':'Elite'}%20en%20BankrollPro.%20Mi%20correo%20es%3A%20${encodeURIComponent(currentUser?.email||'')}`;
+    const btn = isWA
+      ? `<a href="https://wa.me/593995322281?text=${waMsg}" target="_blank" rel="noopener"
+            class="btn ${i.cls} btn-full" style="font-size:13px;margin-top:auto">${i.cta}</a>`
+      : `<button type="button" class="btn ${i.cls} btn-full" style="font-size:13px;margin-top:auto"
+            onclick="document.getElementById('plan-selector-modal').remove();selectPlan('${p}')">${i.cta}</button>`;
+    return `<div style="flex:1;min-width:180px;padding:20px 16px;border-radius:14px;
+      background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
+      display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center">
+      <div style="font-size:34px">${i.icon}</div>
+      <div style="font-size:16px;font-weight:800;color:${i.clr}">${i.label}</div>
+      <div style="font-size:12px;color:var(--muted2);line-height:1.5">${i.sub}</div>
+      ${btn}
+    </div>`;
+  }).join('');
+
+  const backBtn = canGoBack
+    ? `<button type="button" class="btn btn-ghost btn-sm"
+         onclick="document.getElementById('plan-selector-modal').remove();buildDashboard();showView('dashboard')">
+         ← Volver a mi dashboard sin cambiar
+       </button>`
+    : '';
+
+  const modal = document.createElement('div');
+  modal.id = 'plan-selector-modal';
+  modal.style.cssText = 'position:fixed;inset:0;z-index:20000;display:flex;align-items:center;'
+    + 'justify-content:center;padding:20px;background:rgba(6,16,31,.92);'
+    + 'backdrop-filter:blur(10px);overflow-y:auto';
+  modal.innerHTML = `
+    <div style="background:#0c1d35;border:1px solid rgba(255,255,255,.15);border-radius:22px;
+      padding:36px 28px;max-width:620px;width:100%;
+      box-shadow:0 24px 64px rgba(0,0,0,.7);animation:fadeUp .3s ease both">
+      <div style="text-align:center;margin-bottom:26px">
+        <div style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+          color:var(--pro);margin-bottom:8px">ELIGE TU PLAN</div>
+        <div style="font-size:22px;font-weight:800;letter-spacing:-.02em">
+          ${canGoBack ? '¿A qué plan quieres cambiar?' : '¡Ya tienes cuenta! ¿Con qué plan empiezas?'}
+        </div>
+        <div style="font-size:13px;color:var(--muted2);margin-top:8px;line-height:1.6">
+          ${canGoBack
+            ? 'Tu bankroll se mantiene. Pro y Elite se activan vía WhatsApp.'
+            : 'Rookie es gratis e instantáneo. Pro y Elite se activan por WhatsApp con tu correo.'}
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">${cards}</div>
+      ${canGoBack ? `<div style="text-align:center;margin-top:22px">${backBtn}</div>` : ''}
+    </div>`;
+  document.body.appendChild(modal);
 }
 
 /* ═══════════ MODAL DE CONFIRMACIÓN ═══════════ */
@@ -2151,22 +2223,23 @@ function showLegalModal(type) {
    Necesario porque el script es type="module" y
    los onclick del HTML no tienen acceso directo.
    ══════════════════════════════════════════════ */
-window.setBilling       = setBilling;
-window.selectPlan       = selectPlan;
-window.previewBankroll  = previewBankroll;
-window.startDashboard   = startDashboard;
-window.goLanding        = goLanding;
-window.confirmChangePlan = confirmChangePlan;
-window.updateStake      = updateStake;
-window.resolveWin       = resolveWin;
-window.resolveLoss      = resolveLoss;
-window.switchTab        = switchTab;
-window.authTab          = authTab;
-window.handleAuth       = handleAuth;
-window.handleLogout     = handleLogout;
-window.showTermsModal   = showTermsModal;
-window.showPrivacyModal = showPrivacyModal;
-window.openAuthModal    = openAuthModal;
+window.setBilling          = setBilling;
+window.selectPlan          = selectPlan;
+window.previewBankroll     = previewBankroll;
+window.startDashboard      = startDashboard;
+window.goLanding           = goLanding;
+window.confirmChangePlan   = confirmChangePlan;
+window.showPlanSelectorModal = showPlanSelectorModal;
+window.updateStake         = updateStake;
+window.resolveWin          = resolveWin;
+window.resolveLoss         = resolveLoss;
+window.switchTab           = switchTab;
+window.authTab             = authTab;
+window.handleAuth          = handleAuth;
+window.handleLogout        = handleLogout;
+window.showTermsModal      = showTermsModal;
+window.showPrivacyModal    = showPrivacyModal;
+window.openAuthModal       = openAuthModal;
 </script>
 </body>
 </html>
