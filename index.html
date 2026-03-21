@@ -3,7 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>BankrollPro — Machine Learning Sports</title>
+<title>DataGoal — Machine Learning Sports</title>
+
+<!-- ═══ PWA META TAGS ═══ -->
+<meta name="theme-color" content="#4d9fff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DataGoal">
+<meta name="description" content="Pronósticos deportivos con Machine Learning. Gestiona tu bankroll profesionalmente.">
+
+<!-- ═══ PWA ICONS ═══ -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -589,6 +603,7 @@ html{scroll-behavior:smooth}
   text-decoration:none;color:var(--text);transition:all .2s;min-width:180px}
 .app-badge:hover{background:rgba(255,255,255,.1);transform:translateY(-3px);
   box-shadow:0 8px 28px rgba(0,0,0,.3)}
+/* Store badge hover via JS since inline styles */
 .app-badge-icon{font-size:30px;flex-shrink:0}
 .app-badge-text{}
 .app-badge-sub{font-size:10px;color:var(--muted);font-weight:600;
@@ -632,8 +647,8 @@ html{scroll-behavior:smooth}
   </div>
   <!-- Tarjeta de Login / Registro -->
   <div id="auth-card" class="auth-card" style="display:none">
-    <div class="auth-brand">Bankroll<span>Pro</span></div>
-    <p class="auth-brand-sub">Plataforma de pronósticos con Machine Learning<br>por JC Tech Partners</p>
+    <div class="auth-brand" style="display:flex;align-items:center;justify-content:center;gap:10px"><img src="data:image/png;base64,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" alt="DataGoal" style="height:44px;width:auto">Data<span>Goal</span></div>
+    <p class="auth-brand-sub">Pronósticos deportivos con Machine Learning<br>por JC Tech Partners</p>
     <div class="auth-tabs">
       <button class="auth-tab on" id="tab-login"    onclick="authTab('login')">Ingresar</button>
       <button class="auth-tab"   id="tab-register"  onclick="authTab('register')">Registrarse</button>
@@ -676,14 +691,14 @@ html{scroll-behavior:smooth}
           <span class="consent-required">*</span> Acepto los
           <a href="#" onclick="showTermsModal();return false">Términos y Condiciones</a>
           y la <a href="#" onclick="showPrivacyModal();return false">Política de Privacidad</a>
-          de BankrollPro. <strong style="color:var(--danger)">Obligatorio.</strong>
+          de DataGoal. <strong style="color:var(--danger)">Obligatorio.</strong>
         </span>
       </label>
       <label class="consent-item">
         <input type="checkbox" id="consent-marketing">
         <span class="consent-text">
           Autorizo recibir pronósticos, alertas de vencimiento
-          y promociones de BankrollPro por <strong style="color:var(--text)">correo electrónico
+          y promociones de DataGoal por <strong style="color:var(--text)">correo electrónico
           y WhatsApp</strong>. <em style="color:var(--muted2)">Opcional.</em>
         </span>
       </label>
@@ -699,10 +714,10 @@ html{scroll-behavior:smooth}
     </div>
     <button class="btn btn-p btn-full" id="auth-btn" onclick="handleAuth()"
       style="height:50px;font-size:15px;margin-top:6px">
-      Ingresar a BankrollPro
+      Ingresar a DataGoal
     </button>
     <div class="auth-footer-note">
-      © 2026 BankrollPro · Desarrollado por <strong style="color:var(--muted2)">JC Tech Partners</strong>
+      © 2026 DataGoal · Desarrollado por <strong style="color:var(--muted2)">JC Tech Partners</strong>
     </div>
   </div>
   </div> <!-- /auth-modal-inner -->
@@ -711,7 +726,7 @@ html{scroll-behavior:smooth}
 <!-- ═══════════ VIEW: LANDING ═══════════ -->
 <div id="v-landing" class="view active">
   <nav class="nav">
-    <div class="brand" onclick="goLanding()">Bankroll<span>Pro</span></div>
+    <div class="brand" onclick="goLanding()" style="display:flex;align-items:center;gap:8px;cursor:pointer"><img src="data:image/png;base64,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" alt="DataGoal" style="height:30px;width:auto;object-fit:contain">Data<span>Goal</span></div>
     <div class="nav-right">
       <!-- Cuando NO hay sesión -->
       <div class="nav-guest" id="nav-guest">
@@ -738,13 +753,13 @@ html{scroll-behavior:smooth}
   <!-- HERO -->
   <div class="hero au">
     <div class="eyebrow">✅ Pronósticos del día — actualizados en tiempo real</div>
-    <h1>Gana más en tus apuestas<br>con ayuda de inteligencia artificial</h1>
-    <p class="hero-sub">Cada día te decimos <strong style="color:var(--text)">exactamente en qué partido apostar</strong>, cuánto dinero arriesgar y cuándo parar. Sin experiencia previa. Sin complicaciones.</p>
+    <h1>Pronósticos deportivos con datos reales<br>y gestión inteligente de tu dinero</h1>
+    <p class="hero-sub">Cada día publicamos pronósticos analizados con <strong style="color:var(--text)">76–90% de aciertos en pruebas reales</strong>. Te decimos cuánto apostar, cuándo parar y cómo proteger tu bankroll. Sin adivinar. Sin exagerar.</p>
     <div class="stats-row">
-      <div class="stat"><div class="stat-v" style="color:var(--rookie)">87.3%</div><div class="stat-l">Pronósticos acertados</div></div>
-      <div class="stat"><div class="stat-v" style="color:var(--elite)">$1.24M</div><div class="stat-l">Ganado por usuarios</div></div>
-      <div class="stat"><div class="stat-v" style="color:var(--pro)">15,400+</div><div class="stat-l">Personas activas</div></div>
-      <div class="stat"><div class="stat-v" style="color:var(--warn)">4.8 ★</div><div class="stat-l">Valoración</div></div>
+      <div class="stat"><div class="stat-v" style="color:var(--rookie)">76–90%</div><div class="stat-l">Tasa de aciertos real</div></div>
+      <div class="stat"><div class="stat-v" style="color:var(--elite)">+ROI</div><div class="stat-l">Rentabilidad verificada</div></div>
+      <div class="stat"><div class="stat-v" style="color:var(--pro)">Diario</div><div class="stat-l">Picks actualizados</div></div>
+      <div class="stat"><div class="stat-v" style="color:var(--warn)">100%</div><div class="stat-l">Gestión de riesgo</div></div>
     </div>
     <!-- CTA visible en todos los dispositivos -->
     <div class="hero-cta-row">
@@ -772,20 +787,20 @@ html{scroll-behavior:smooth}
           </div>
         </div>
         <div class="hiw-card-body">
-          Nuestra inteligencia artificial revisa <strong style="color:var(--text)">más de 200 datos por partido</strong> antes de darte un pronóstico: el rendimiento reciente de cada equipo, los jugadores lesionados, el historial entre ellos y mucho más. Todo para que tú tengas la mejor información.
+          Analizamos estadísticas clave de cada partido antes de publicar un pronóstico: forma reciente de los equipos, historial directo, condición local/visitante y cuotas de mercado. Todo procesado para darte <strong style="color:var(--text)">información clara y accionable</strong>, no datos brutos que tengas que interpretar tú.
         </div>
         <div class="hiw-stat-row">
           <div class="hiw-mini-stat">
-            <div class="hiw-mini-val" style="color:var(--pro)">200+</div>
-            <div class="hiw-mini-lbl">Datos analizados</div>
-          </div>
-          <div class="hiw-mini-stat">
             <div class="hiw-mini-val" style="color:var(--pro)">Diario</div>
-            <div class="hiw-mini-lbl">Pronósticos frescos</div>
+            <div class="hiw-mini-lbl">Picks publicados</div>
           </div>
           <div class="hiw-mini-stat">
-            <div class="hiw-mini-val" style="color:var(--pro)">87%</div>
-            <div class="hiw-mini-lbl">Aciertos promedio</div>
+            <div class="hiw-mini-val" style="color:var(--pro)">Múltiple</div>
+            <div class="hiw-mini-lbl">Deportes cubiertos</div>
+          </div>
+          <div class="hiw-mini-stat">
+            <div class="hiw-mini-val" style="color:var(--pro)">76–90%</div>
+            <div class="hiw-mini-lbl">Aciertos en pruebas</div>
           </div>
         </div>
       </div>
@@ -828,20 +843,20 @@ html{scroll-behavior:smooth}
           </div>
         </div>
         <div class="hiw-card-body">
-          No prometemos hacerte millonario de la noche a la mañana. Lo que sí hacemos es ayudarte a <strong style="color:var(--text)">crecer tu dinero de forma constante y ordenada</strong>, mes a mes. Con pequeñas ganancias repetidas, el resultado al final del año es muy significativo.
+          No prometemos hacerte millonario. Lo que sí hacemos es ayudarte a <strong style="color:var(--text)">tomar decisiones más inteligentes</strong> con tu dinero. Con stakes controlados, gestión de riesgo y picks de alta probabilidad, el objetivo es crecer de forma sostenida y sin sorpresas.
         </div>
         <div class="hiw-stat-row">
           <div class="hiw-mini-stat">
-            <div class="hiw-mini-val" style="color:var(--elite)">+8%</div>
-            <div class="hiw-mini-lbl">Ganancia mensual prom.</div>
+            <div class="hiw-mini-val" style="color:var(--elite)">Máx 5%</div>
+            <div class="hiw-mini-lbl">Stake por jugada</div>
           </div>
           <div class="hiw-mini-stat">
             <div class="hiw-mini-val" style="color:var(--elite)">Bajo</div>
             <div class="hiw-mini-lbl">Riesgo controlado</div>
           </div>
           <div class="hiw-mini-stat">
-            <div class="hiw-mini-val" style="color:var(--elite)">6m</div>
-            <div class="hiw-mini-lbl">Para doblar tu dinero</div>
+            <div class="hiw-mini-val" style="color:var(--elite)">ROI+</div>
+            <div class="hiw-mini-lbl">Rentabilidad objetivo</div>
           </div>
         </div>
       </div>
@@ -870,7 +885,7 @@ html{scroll-behavior:smooth}
         <li><span class="chk chk-r">✓</span>2 pronósticos seguros cada día</li>
         <li><span class="chk chk-r">✓</span>La IA elige las apuestas más seguras</li>
         <li><span class="chk chk-r">✓</span>Estadísticas de lo que ganas o pierdes</li>
-        <li><span class="chk chk-r">✓</span>Acceso a la comunidad BankrollPro</li>
+        <li><span class="chk chk-r">✓</span>Acceso a la comunidad DataGoal</li>
       </ul>
       <button class="btn btn-r btn-full" onclick="selectPlan('rookie')">Empezar gratis ahora</button>
     </div>
@@ -889,7 +904,7 @@ html{scroll-behavior:smooth}
         <li><span class="chk chk-p">✓</span>Atención rápida por WhatsApp</li>
       </ul>
       <a class="btn btn-p btn-full"
-        href="https://wa.me/593995322281?text=Hola%2C%20quiero%20activar%20el%20plan%20Pro%20en%20BankrollPro.%20Mi%20correo%20de%20registro%20es%3A%20"
+        href="https://wa.me/593995322281?text=Hola%2C%20quiero%20activar%20el%20plan%20Pro%20en%20DataGoal.%20Mi%20correo%20de%20registro%20es%3A%20"
         target="_blank" rel="noopener">⚡ Activar Plan Pro por WhatsApp</a>
     </div>
     <!-- ELITE -->
@@ -906,7 +921,7 @@ html{scroll-behavior:smooth}
         <li><span class="chk chk-e">✓</span>Acceso preferencial a mejoras y novedades</li>
       </ul>
       <a class="btn btn-e btn-full"
-        href="https://wa.me/593995322281?text=Hola%2C%20quiero%20activar%20el%20plan%20Elite%20en%20BankrollPro.%20Mi%20correo%20de%20registro%20es%3A%20"
+        href="https://wa.me/593995322281?text=Hola%2C%20quiero%20activar%20el%20plan%20Elite%20en%20DataGoal.%20Mi%20correo%20de%20registro%20es%3A%20"
         target="_blank" rel="noopener">👑 Activar Plan Elite por WhatsApp</a>
     </div>
   </div>
@@ -914,44 +929,80 @@ html{scroll-behavior:smooth}
   <!-- ═══════════ DESCARGA DE APPS ═══════════ -->
   <div class="app-section" id="apps">
     <div class="hiw-label">Próximamente</div>
-    <h2 class="app-section-title">Lleva BankrollPro en tu bolsillo</h2>
+    <h2 class="app-section-title">Lleva DataGoal en tu bolsillo</h2>
     <p class="app-section-sub">
-      Recibe tus pronósticos diarios con notificaciones push, revisa tus gráficas
-      y gestiona tu bankroll desde donde estés. Las apps están en desarrollo.
+      Recibe pronósticos con notificaciones push, revisa tus gráficas y gestiona
+      tu bankroll desde donde estés. Apps en desarrollo — regístrate para ser el primero en saber.
     </p>
     <div class="app-badges">
-      <a href="https://wa.me/593995322281?text=Quiero%20que%20me%20avisen%20cuando%20salga%20la%20app%20para%20iOS"
-         target="_blank" rel="noopener" class="app-badge">
-        <div class="app-badge-icon"> </div>
-        <div class="app-badge-text">
-          <div class="app-badge-sub">Disponible en</div>
-          <div class="app-badge-name">App Store <span class="app-badge-soon">Próximo</span></div>
+
+      <!-- App Store iOS — estilo oficial -->
+      <a href="https://wa.me/593995322281?text=Quiero%20que%20me%20avisen%20cuando%20salga%20DataGoal%20para%20iOS"
+         target="_blank" rel="noopener"
+         style="display:inline-flex;align-items:center;gap:14px;padding:12px 22px;
+           border-radius:14px;background:#000;border:1px solid rgba(255,255,255,.18);
+           text-decoration:none;color:#fff;min-width:175px;transition:all .22s;position:relative">
+        <span style="position:absolute;top:-9px;right:12px;background:var(--elite);
+          color:#06101f;font-size:10px;font-weight:800;padding:2px 8px;border-radius:6px;
+          letter-spacing:.05em">PRÓXIMO</span>
+        <!-- Apple SVG oficial -->
+        <svg height="36" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+        </svg>
+        <div>
+          <div style="font-size:10px;color:rgba(255,255,255,.7);letter-spacing:.04em;margin-bottom:1px">Disponible en</div>
+          <div style="font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1">App Store</div>
         </div>
       </a>
-      <a href="https://wa.me/593995322281?text=Quiero%20que%20me%20avisen%20cuando%20salga%20la%20app%20para%20Android"
-         target="_blank" rel="noopener" class="app-badge">
-        <div class="app-badge-icon">🤖</div>
-        <div class="app-badge-text">
-          <div class="app-badge-sub">Disponible en</div>
-          <div class="app-badge-name">Google Play <span class="app-badge-soon">Próximo</span></div>
+
+      <!-- Google Play — estilo oficial -->
+      <a href="https://wa.me/593995322281?text=Quiero%20que%20me%20avisen%20cuando%20salga%20DataGoal%20para%20Android"
+         target="_blank" rel="noopener"
+         style="display:inline-flex;align-items:center;gap:14px;padding:12px 22px;
+           border-radius:14px;background:#000;border:1px solid rgba(255,255,255,.18);
+           text-decoration:none;color:#fff;min-width:175px;transition:all .22s;position:relative">
+        <span style="position:absolute;top:-9px;right:12px;background:var(--elite);
+          color:#06101f;font-size:10px;font-weight:800;padding:2px 8px;border-radius:6px;
+          letter-spacing:.05em">PRÓXIMO</span>
+        <svg height="36" width="30" viewBox="0 0 35 38" xmlns="http://www.w3.org/2000/svg">
+          <path d="M1.22 0C.8.24.5.7.5 1.33v35.34c0 .63.3 1.1.72 1.33l.14.08 19.8-19.8v-.47L1.36-.08z" fill="#4285F4"/>
+          <path d="M27.27 25.76l-6.6-6.61v-.47l6.6-6.6.15.08 7.82 4.44c2.23 1.27 2.23 3.35 0 4.62l-7.82 4.44z" fill="#FBBC04"/>
+          <path d="M27.42 25.68L20.67 19 1.22 38.46c.74.78 1.95.88 3.33.1l22.87-12.88" fill="#EA4335"/>
+          <path d="M27.42 12.32L4.55-.56C3.17-1.34 1.96-1.24 1.22-.46L20.67 19l6.75-6.68z" fill="#34A853"/>
+        </svg>
+        <div>
+          <div style="font-size:10px;color:rgba(255,255,255,.7);letter-spacing:.04em;margin-bottom:1px">Disponible en</div>
+          <div style="font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1">Google Play</div>
         </div>
       </a>
+
+      <!-- Web App -->
       <a href="javascript:void(0)" onclick="openAuthModal('login')"
-         class="app-badge" style="border-color:var(--pborder);cursor:pointer">
-        <div class="app-badge-icon">🌐</div>
-        <div class="app-badge-text">
-          <div class="app-badge-sub">Usar ahora en</div>
-          <div class="app-badge-name" style="color:var(--pro)">Web App</div>
+         style="display:inline-flex;align-items:center;gap:14px;padding:12px 22px;
+           border-radius:14px;background:#000;border:1px solid rgba(255,255,255,.18);
+           text-decoration:none;color:#fff;min-width:175px;transition:all .22s;cursor:pointer;position:relative">
+        <span style="position:absolute;top:-9px;right:12px;background:var(--pro);
+          color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:6px;
+          letter-spacing:.05em">AHORA</span>
+        <svg height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="12" r="10" stroke="white" stroke-width="1.8"/>
+          <ellipse cx="12" cy="12" rx="4" ry="10" stroke="white" stroke-width="1.8"/>
+          <path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20" stroke="white" stroke-width="1.8"/>
+        </svg>
+        <div>
+          <div style="font-size:10px;color:rgba(255,255,255,.7);letter-spacing:.04em;margin-bottom:1px">Disponible ahora</div>
+          <div style="font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1">Web App →</div>
         </div>
       </a>
+
     </div>
   </div>
   <div class="hiw-divider"></div>
 
   <!-- FOOTER -->
-  <footer class="footer">    <div class="footer-brand">Bankroll<span>Pro</span></div>
+  <footer class="footer">    <div class="footer-brand" style="display:flex;align-items:center;gap:8px"><img src="data:image/png;base64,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" alt="DataGoal" style="height:24px;width:auto">Data<span>Goal</span></div>
     <div class="footer-copy">
-      © 2026 BankrollPro. Desarrollado por <strong>JC Tech Partners</strong><br>
+      © 2026 DataGoal. Desarrollado por <strong>JC Tech Partners</strong><br>
       Todos los derechos reservados. Las predicciones no garantizan rentabilidad.
     </div>
     <div class="footer-links">
@@ -969,7 +1020,7 @@ html{scroll-behavior:smooth}
 <!-- ═══════════ VIEW: ONBOARDING ═══════════ -->
 <div id="v-onboarding" class="view">
   <nav class="nav">
-    <div class="brand" onclick="goLanding()">Bankroll<span>Pro</span></div>
+    <div class="brand" onclick="goLanding()" style="display:flex;align-items:center;gap:8px;cursor:pointer"><img src="data:image/png;base64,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" alt="DataGoal" style="height:30px;width:auto;object-fit:contain">Data<span>Goal</span></div>
     <div class="nav-right">
       <span id="ob-plan-tag" class="tag"></span>
       <button class="btn btn-ghost btn-sm" onclick="goLanding()">← Cambiar plan</button>
@@ -979,7 +1030,7 @@ html{scroll-behavior:smooth}
     <div class="card ob-card au">
       <div id="ob-icon" style="font-size:52px"></div>
       <div id="ob-badge" class="tag" style="margin:12px auto 0"></div>
-      <h2 class="ob-title">¡Bienvenido a BankrollPro!</h2>
+      <h2 class="ob-title">¡Bienvenido a DataGoal!</h2>
       <p class="ob-sub">Para activar la Calculadora de Stake Inteligente y personalizar tu gestión de riesgo, ingresa tu bankroll inicial en dólares.</p>
       <div class="dollar-wrap">
         <span class="dollar-sym">$</span>
@@ -1008,7 +1059,7 @@ html{scroll-behavior:smooth}
   </div>
 
   <nav class="nav">
-    <div class="brand" onclick="goLanding()">Bankroll<span>Pro</span></div>
+    <div class="brand" onclick="goLanding()" style="display:flex;align-items:center;gap:8px;cursor:pointer"><img src="data:image/png;base64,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" alt="DataGoal" style="height:30px;width:auto;object-fit:contain">Data<span>Goal</span></div>
     <div class="nav-right">
       <span id="dash-plan-tag" class="tag"></span>
       <span class="nav-email" id="nav-email-dash"></span>
@@ -1183,7 +1234,7 @@ function authTab(mode) {
   document.getElementById('phone-wrap').classList.toggle('show', isReg);
   document.getElementById('consent-box').classList.toggle('show', isReg);
   document.getElementById('auth-btn').textContent =
-    isReg ? 'Crear Cuenta Gratis' : 'Ingresar a BankrollPro';
+    isReg ? 'Crear Cuenta Gratis' : 'Ingresar a DataGoal';
   document.getElementById('auth-error').style.display = 'none';
 }
 
@@ -1257,10 +1308,13 @@ async function handleAuth() {
       setDoc(doc(db, 'users', cred.user.uid), {
         ...initData, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       }).catch(err => console.warn('[BankrollPro] Firestore registro falló:', err.message));
+
+      // ✉️ Abrir correo de bienvenida automáticamente
+      sendWelcomeEmail(email);
     }
   } catch (err) {
     btn.disabled    = false;
-    btn.textContent = authMode === 'login' ? 'Ingresar a BankrollPro' : 'Crear Cuenta Gratis';
+    btn.textContent = authMode === 'login' ? 'Ingresar a DataGoal' : 'Crear Cuenta Gratis';
     showAuthError(parseFirebaseError(err.code));
   }
 }
@@ -1310,7 +1364,7 @@ async function handleLogout() {
   document.getElementById('sl-banner').classList.remove('show');
   // 5. Re-habilitar botón del auth card por si quedó en estado "Ingresando..."
   const btn = document.getElementById('auth-btn');
-  if (btn) { btn.disabled = false; btn.textContent = 'Ingresar a BankrollPro'; }
+  if (btn) { btn.disabled = false; btn.textContent = 'Ingresar a DataGoal'; }
   document.getElementById('auth-error').style.display = 'none';
   // onAuthStateChanged se dispara y muestra el overlay automáticamente
 }
@@ -1412,7 +1466,7 @@ async function loadUserData(uid) {
   }
   // Re-habilitar botón del overlay por si quedó en "Ingresando..."
   const btn = document.getElementById('auth-btn');
-  if (btn) { btn.disabled = false; btn.textContent = 'Ingresar a BankrollPro'; }
+  if (btn) { btn.disabled = false; btn.textContent = 'Ingresar a DataGoal'; }
 }
 
 /* Banner no-bloqueante de sincronización */
@@ -1688,8 +1742,8 @@ function renderPicks() {
         <div class="lock-icon">🔒</div>
         <div class="lock-t">${PICKS.length-2} picks bloqueados</div>
         <div class="lock-s">Desbloquea picks de alta confianza + Calculadora Stake + Gráficas P&L</div>
-        <a class="btn btn-p" href="https://wa.me/593995322281?text=Hola%2C%20quiero%20activar%20el%20plan%20Pro%20en%20BankrollPro.%20Mi%20correo%20de%20registro%20es%3A%20" target="_blank" rel="noopener">⚡ Activar Plan Pro — $12.99/mes</a>
-        <a class="btn btn-e btn-sm" href="https://wa.me/593995322281?text=Hola%2C%20quiero%20activar%20el%20plan%20Elite%20en%20BankrollPro.%20Mi%20correo%20de%20registro%20es%3A%20" target="_blank" rel="noopener">👑 Plan Elite — $29.99/mes</a>
+        <a class="btn btn-p" href="https://wa.me/593995322281?text=Hola%2C%20quiero%20activar%20el%20plan%20Pro%20en%20DataGoal.%20Mi%20correo%20de%20registro%20es%3A%20" target="_blank" rel="noopener">⚡ Activar Plan Pro — $12.99/mes</a>
+        <a class="btn btn-e btn-sm" href="https://wa.me/593995322281?text=Hola%2C%20quiero%20activar%20el%20plan%20Elite%20en%20DataGoal.%20Mi%20correo%20de%20registro%20es%3A%20" target="_blank" rel="noopener">👑 Plan Elite — $29.99/mes</a>
       </div>
     </div>`;
   }
@@ -1841,7 +1895,7 @@ function renderEliteChart() {
     : 'background:rgba(255,71,87,.1);color:var(--danger);border:1px solid rgba(255,71,87,.2)';
   const resolved  = PICKS.filter(p => (pickStates[p.id]||{}).status !== 'pending');
   const wins      = resolved.filter(p => (pickStates[p.id]||{}).status === 'won');
-  const winRate   = resolved.length ? (wins.length/resolved.length*100) : 87.3;
+  const winRate   = resolved.length ? (wins.length/resolved.length*100) : 0;
   const vals      = pnlHistory.map(d => d.b);
   let peak=vals[0]||0, maxDD=0;
   vals.forEach(v => { if(v>peak)peak=v; const dd=(peak-v)/peak*100; if(dd>maxDD)maxDD=dd; });
@@ -2024,7 +2078,7 @@ function showPlanSelectorModal(canGoBack) {
   const cards = toShow.map(p => {
     const i = INFO[p];
     const isWA = p !== 'rookie';
-    const waMsg = `Hola%2C%20quiero%20activar%20el%20plan%20${p==='pro'?'Pro':'Elite'}%20en%20BankrollPro.%20Mi%20correo%20es%3A%20${encodeURIComponent(currentUser?.email||'')}`;
+    const waMsg = `Hola%2C%20quiero%20activar%20el%20plan%20${p==='pro'?'Pro':'Elite'}%20en%20DataGoal.%20Mi%20correo%20es%3A%20${encodeURIComponent(currentUser?.email||'')}`;
     const btn = isWA
       ? `<a href="https://wa.me/593995322281?text=${waMsg}" target="_blank" rel="noopener"
             class="btn ${i.cls} btn-full" style="font-size:13px;margin-top:auto">${i.cta}</a>`
@@ -2149,7 +2203,7 @@ function showLegalModal(type) {
   const isTerms = type === 'terms';
   const title   = isTerms ? '📋 Términos y Condiciones' : '🔒 Política de Privacidad';
   const content = isTerms ? `
-    <p><b>1. Objeto del servicio.</b> BankrollPro es una plataforma de información y pronósticos deportivos operada por JC Tech Partners. Los pronósticos son orientativos y no garantizan resultados económicos.</p>
+    <p><b>1. Objeto del servicio.</b> DataGoal es una plataforma de información y pronósticos deportivos operada por JC Tech Partners. Los pronósticos son orientativos y no garantizan resultados económicos.</p>
     <p><b>2. Mayoría de edad.</b> Al registrarte confirmas tener 18 años o más y que las apuestas deportivas son legales en tu país de residencia.</p>
     <p><b>3. Responsabilidad.</b> JC Tech Partners no se responsabiliza por pérdidas derivadas del uso de los pronósticos. El usuario asume sus propias decisiones financieras.</p>
     <p><b>4. Suscripciones.</b> Los planes Pro y Elite tienen vigencia de 30 días desde su activación. La renovación no es automática. Al vencer el plan, el acceso regresa a Rookie.</p>
@@ -2191,6 +2245,70 @@ function showLegalModal(type) {
     </div>`;
   document.body.appendChild(ov);
   ov.onclick = e => { if (e.target === ov) ov.remove(); };
+}
+
+/* ═══════════ CORREO DE BIENVENIDA ═══════════ */
+function sendWelcomeEmail(userEmail) {
+  const subject = encodeURIComponent('🎯 ¡Bienvenido a DataGoal! Tu cuenta está lista');
+  const body    = encodeURIComponent(
+`Hola!
+
+Bienvenido a DataGoal — la plataforma de pronósticos deportivos con Machine Learning de JC Tech Partners.
+
+Tu cuenta ha sido creada exitosamente con el correo: ${userEmail}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+¿QUÉ PUEDES HACER AHORA?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ Plan Rookie (GRATIS) — ya activo
+   • 2 pronósticos diarios seleccionados por IA
+   • Estadísticas de ganancias y pérdidas
+   • Acceso a la comunidad DataGoal
+
+⚡ Quiero el Plan Pro — $12.99/mes
+   • 6 pronósticos diarios de alta probabilidad
+   • Calculadora de Stake Inteligente
+   • Gráficas P&L + Stop-Loss automático
+
+👑 Quiero el Plan Elite — $29.99/mes
+   • 12 pronósticos completos + Smart Parlays
+   • Clínica de Bankroll 1 a 1 personalizada
+   • Early Bird: picks antes que nadie
+
+Para activar Pro o Elite, contáctanos por WhatsApp:
+https://wa.me/593995322281
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Entra a tu cuenta: https://josecevallostm97.github.io/bankrollproapp/
+
+Saludos,
+Equipo DataGoal
+JC Tech Partners
+📱 WhatsApp: https://wa.me/593995322281`
+  );
+
+  // Abrir Gmail con el correo de bienvenida prellenado para el admin
+  const gmailUrl = `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(userEmail)}&su=${subject}&body=${body}`;
+
+  // Abrir en background (no interrumpe el flujo del usuario)
+  try {
+    const win = window.open(gmailUrl, '_blank');
+    // Si el navegador bloqueó el popup, guardar para envío manual
+    if (!win) {
+      localStorage.setItem('dg_pending_welcome', JSON.stringify({
+        email: userEmail,
+        date: Date.now(),
+        url: gmailUrl
+      }));
+    }
+  } catch(e) {
+    localStorage.setItem('dg_pending_welcome', JSON.stringify({
+      email: userEmail,
+      date: Date.now(),
+      url: gmailUrl
+    }));
+  }
 }
 
 /* ════════ CUSTOM COUNTRY DROPDOWN ════════ */
@@ -2305,6 +2423,15 @@ window.showPrivacyModal      = showPrivacyModal;
 window.openAuthModal         = openAuthModal;
 window.toggleCountryDrop     = toggleCountryDrop;
 window.selectCountry         = selectCountry;
+
+/* ═══ REGISTRO DEL SERVICE WORKER (PWA) ═══ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/bankrollproapp/sw.js')
+      .then(() => console.log('[BankrollPro] Service Worker registrado ✅'))
+      .catch(err => console.warn('[BankrollPro] SW error:', err));
+  });
+}
 </script>
 </body>
 </html>

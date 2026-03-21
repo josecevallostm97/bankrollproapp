@@ -1,0 +1,35 @@
+{
+  "name": "DataGoal",
+  "short_name": "DataGoal",
+  "description": "Pronósticos deportivos con Machine Learning — JC Tech Partners",
+  "start_url": "/bankrollproapp/",
+  "scope": "/bankrollproapp/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06101f",
+  "theme_color": "#4d9fff",
+  "lang": "es",
+  "categories": ["finance", "sports"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Ver pronósticos",
+      "url": "/bankrollproapp/",
+      "description": "Ir al dashboard de picks"
+    }
+  ]
+}
