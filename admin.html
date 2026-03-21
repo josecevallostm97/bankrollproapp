@@ -201,6 +201,32 @@ table.clients tr:hover td{background:rgba(255,255,255,.03)}
 .client-date{color:var(--muted);font-size:12px}
 .clients-kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
 
+/* ── EXPIRY BADGES ── */
+.exp-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;
+  border-radius:6px;font-size:11px;font-weight:700;white-space:nowrap}
+.exp-ok{background:rgba(0,255,136,.1);color:var(--rookie);border:1px solid rgba(0,255,136,.2)}
+.exp-warn{background:rgba(255,159,67,.13);color:var(--warn);border:1px solid rgba(255,159,67,.3)}
+.exp-danger{background:var(--ddim);color:var(--danger);border:1px solid var(--dborder)}
+.exp-none{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--border)}
+
+/* ── FILTER BUTTONS ── */
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+.filter-lbl{font-size:12px;color:var(--muted);font-weight:600}
+.filter-btn{padding:7px 14px;border-radius:8px;font-family:var(--f);font-size:12px;
+  font-weight:700;cursor:pointer;border:1px solid var(--border2);
+  background:transparent;color:var(--muted2);transition:all .2s;white-space:nowrap}
+.filter-btn:hover{border-color:var(--pborder);color:var(--text)}
+.filter-btn.active{background:var(--pdim);color:var(--pro);border-color:var(--pborder)}
+.filter-btn.f-danger.active{background:var(--ddim);color:var(--danger);border-color:var(--dborder)}
+.filter-btn.f-warn.active{background:rgba(255,159,67,.13);color:var(--warn);border-color:rgba(255,159,67,.3)}
+
+/* ── WA BUTTON ── */
+.btn-wa{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;
+  border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:none;
+  background:linear-gradient(135deg,#0d7a6b,#25d366);color:#fff;
+  text-decoration:none;white-space:nowrap;transition:filter .2s,transform .2s}
+.btn-wa:hover{filter:brightness(1.1);transform:translateY(-1px)}
+
 @media(max-width:720px){
   .grid2{grid-template-columns:1fr}
   .form-row{grid-template-columns:1fr}
@@ -413,6 +439,15 @@ table.clients tr:hover td{background:rgba(255,255,255,.03)}
           <div class="card-title-left"><span style="font-size:20px">👥</span> Todos los clientes</div>
           <button type="button" class="btn btn-ghost btn-xs" onclick="window.loadClients()">🔄 Actualizar</button>
         </div>
+        <!-- FILTROS -->
+        <div class="filter-row">
+          <span class="filter-lbl">Filtrar:</span>
+          <button type="button" class="filter-btn active" id="f-all"      onclick="window.applyFilter('all')">Todos</button>
+          <button type="button" class="filter-btn f-danger" id="f-expired"  onclick="window.applyFilter('expired')">🔴 Vencidos</button>
+          <button type="button" class="filter-btn f-warn"  id="f-soon"     onclick="window.applyFilter('soon')">🟡 Vencen en 5 días</button>
+          <button type="button" class="filter-btn"         id="f-active"   onclick="window.applyFilter('active')">✅ Vigentes</button>
+          <button type="button" class="filter-btn"         id="f-rookie"   onclick="window.applyFilter('rookie')">🌱 Rookie</button>
+        </div>
         <div id="clients-list">
           <div class="loading-block">
             <div class="spinner"></div>
@@ -463,6 +498,33 @@ const app  = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db   = getFirestore(app);
 let currentTier = 1;
+
+/* ════════════ TOAST NOTIFICACIÓN ════════════ */
+function showToast(msg, type = 'ok') {
+  const colors = {
+    ok:   {bg:'rgba(0,255,136,.12)', border:'rgba(0,255,136,.3)', color:'var(--rookie)'},
+    warn: {bg:'rgba(255,159,67,.12)', border:'rgba(255,159,67,.3)', color:'var(--warn)'},
+    err:  {bg:'var(--ddim)',          border:'var(--dborder)',       color:'var(--danger)'},
+  };
+  const c = colors[type] || colors.ok;
+  let t = document.getElementById('admin-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'admin-toast';
+    t.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);'
+      + 'z-index:9999;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600;'
+      + 'max-width:420px;text-align:center;pointer-events:none;transition:opacity .3s;'
+      + 'backdrop-filter:blur(12px)';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.background  = c.bg;
+  t.style.border      = `1px solid ${c.border}`;
+  t.style.color       = c.color;
+  t.style.opacity     = '1';
+  clearTimeout(t._hide);
+  t._hide = setTimeout(() => { t.style.opacity = '0'; }, 5000);
+}
 
 /* ════════════ TIER SELECTOR ════════════ */
 function setTier(t) {
@@ -676,6 +738,51 @@ function switchAdminTab(tab) {
   if (!isPicks) loadClients();
 }
 
+/* ════════════ HELPERS DE FECHA Y VENCIMIENTO ════════════ */
+let allUsersCache = [];   // cache para filtros sin re-fetch
+let currentFilter = 'all';
+
+function tsToMs(ts) {
+  // Acepta Firestore Timestamp, número ms, o null
+  if (!ts) return null;
+  if (ts.seconds) return ts.seconds * 1000;
+  if (typeof ts === 'number') return ts;
+  return null;
+}
+
+function daysUntil(ms) {
+  if (!ms) return null;
+  return Math.ceil((ms - Date.now()) / (1000 * 60 * 60 * 24));
+}
+
+function expiryInfo(u) {
+  // Si es rookie o sin plan, no tiene vencimiento
+  if (!u.plan || u.plan === 'rookie') return {cls:'exp-none', label:'—', days:null};
+  const expMs = tsToMs(u.planExpiresAt);
+  if (!expMs) return {cls:'exp-none', label:'Sin fecha', days:null};
+  const days = daysUntil(expMs);
+  const dateStr = new Date(expMs).toLocaleDateString('es-EC',{day:'2-digit',month:'short',year:'numeric'});
+  if (days < 0)  return {cls:'exp-danger', label:`Venció hace ${Math.abs(days)}d`, days};
+  if (days <= 5) return {cls:'exp-warn',   label:`Vence en ${days}d (${dateStr})`, days};
+  return            {cls:'exp-ok',     label:`${days}d (${dateStr})`, days};
+}
+
+function applyFilter(f) {
+  currentFilter = f;
+  // Actualizar botones activos
+  ['all','expired','soon','active','rookie'].forEach(id => {
+    const btn = document.getElementById('f-'+id);
+    if (btn) btn.classList.toggle('active', id === f);
+  });
+  // Filtrar cache
+  let filtered = [...allUsersCache];
+  if (f === 'expired') filtered = filtered.filter(u => { const d = daysUntil(tsToMs(u.planExpiresAt)); return d !== null && d < 0; });
+  if (f === 'soon')    filtered = filtered.filter(u => { const d = daysUntil(tsToMs(u.planExpiresAt)); return d !== null && d >= 0 && d <= 5; });
+  if (f === 'active')  filtered = filtered.filter(u => { const d = daysUntil(tsToMs(u.planExpiresAt)); return d !== null && d > 5; });
+  if (f === 'rookie')  filtered = filtered.filter(u => !u.plan || u.plan === 'rookie');
+  renderClients(filtered);
+}
+
 /* ════════════ CARGAR CLIENTES ════════════ */
 async function loadClients() {
   const list = document.getElementById('clients-list');
@@ -683,13 +790,46 @@ async function loadClients() {
     <div class="loading-txt">Cargando clientes...</div></div>`;
   try {
     const snap = await getDocs(collection(db, 'users'));
-    const users = snap.docs.map(d => ({uid: d.id, ...d.data()}));
-    // KPIs
-    document.getElementById('cl-total').textContent  = users.length;
-    document.getElementById('cl-rookie').textContent = users.filter(u => !u.plan || u.plan === 'rookie').length;
-    document.getElementById('cl-pro').textContent    = users.filter(u => u.plan === 'pro').length;
-    document.getElementById('cl-elite').textContent  = users.filter(u => u.plan === 'elite').length;
-    renderClients(users);
+    allUsersCache = snap.docs.map(d => ({uid: d.id, ...d.data()}));
+
+    // ⏰ AUTO-DOWNGRADE: si el plan venció hace 2+ días → bajar a Rookie en Firestore
+    const toDowngrade = allUsersCache.filter(u => {
+      if (!u.plan || u.plan === 'rookie') return false;
+      const expMs = tsToMs(u.planExpiresAt);
+      if (!expMs) return false;
+      return Math.floor((Date.now() - expMs) / 86400000) >= 2;
+    });
+
+    if (toDowngrade.length > 0) {
+      // Actualizar en Firestore en paralelo (sin bloquear la UI)
+      await Promise.all(toDowngrade.map(u =>
+        updateDoc(doc(db, 'users', u.uid), {
+          plan:      'rookie',
+          updatedAt: serverTimestamp(),
+        }).catch(err => console.warn('[Admin] Downgrade falló para', u.email, err.message))
+      ));
+      // Actualizar cache local
+      toDowngrade.forEach(u => {
+        const idx = allUsersCache.findIndex(c => c.uid === u.uid);
+        if (idx >= 0) allUsersCache[idx].plan = 'rookie';
+      });
+      // Mostrar cuántos se bajaron
+      if (toDowngrade.length > 0) {
+        const names = toDowngrade.map(u => u.email).join(', ');
+        console.info(`[Admin] ${toDowngrade.length} usuario(s) bajado(s) a Rookie: ${names}`);
+      }
+    }
+
+    // KPIs (con datos ya actualizados)
+    document.getElementById('cl-total').textContent  = allUsersCache.length;
+    document.getElementById('cl-rookie').textContent = allUsersCache.filter(u => !u.plan || u.plan === 'rookie').length;
+    document.getElementById('cl-pro').textContent    = allUsersCache.filter(u => u.plan === 'pro').length;
+    document.getElementById('cl-elite').textContent  = allUsersCache.filter(u => u.plan === 'elite').length;
+
+    // Mostrar cuántos se bajaron con toast si hubo cambios
+    if (toDowngrade.length > 0) showToast(`⬇️ ${toDowngrade.length} suscripción(es) bajada(s) a Rookie automáticamente.`, 'warn');
+
+    applyFilter(currentFilter);
   } catch(err) {
     list.innerHTML = `<div class="fb fb-err" style="display:block;margin:0">
       ⚠️ Error al cargar clientes: ${err.message}</div>`;
@@ -700,31 +840,65 @@ function renderClients(users) {
   const list = document.getElementById('clients-list');
   if (!users.length) {
     list.innerHTML = `<div class="empty"><div class="empty-icon">👤</div>
-      <div class="empty-t">Sin usuarios registrados</div>
-      <div class="empty-s">Cuando alguien se registre en BankrollPro aparecerá aquí.</div></div>`;
+      <div class="empty-t">Sin resultados</div>
+      <div class="empty-s">No hay usuarios que coincidan con este filtro.</div></div>`;
     return;
   }
-  // Ordenar: Elite primero, luego Pro, luego Rookie/null
-  const PLAN_ORDER = {elite:0, pro:1, rookie:2, null:3};
-  users.sort((a,b) => (PLAN_ORDER[a.plan]??3) - (PLAN_ORDER[b.plan]??3));
+
+  // Ordenar: vencidos primero → por vencer → vigentes → rookie
+  users.sort((a, b) => {
+    const da = daysUntil(tsToMs(a.planExpiresAt)) ?? 9999;
+    const db_ = daysUntil(tsToMs(b.planExpiresAt)) ?? 9999;
+    return da - db_;
+  });
 
   const PLAN_OPTS = [
-    {val:'rookie', label:'🌱 Rookie', cls:'p-rookie'},
-    {val:'pro',    label:'⚡ Pro',    cls:'p-pro'},
-    {val:'elite',  label:'👑 Elite',  cls:'p-elite'},
+    {val:'rookie', label:'🌱 Rookie'},
+    {val:'pro',    label:'⚡ Pro'},
+    {val:'elite',  label:'👑 Elite'},
   ];
 
   const rows = users.map(u => {
-    const plan      = u.plan || 'rookie';
-    const bk        = u.bankroll ? '$' + (+u.bankroll).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) : '$0.00';
-    const dateRaw   = u.createdAt?.seconds ? new Date(u.createdAt.seconds * 1000) : null;
-    const dateStr   = dateRaw ? dateRaw.toLocaleDateString('es-EC', {day:'2-digit',month:'short',year:'numeric'}) : '—';
-    const planCls   = plan === 'elite' ? 'p-elite' : plan === 'pro' ? 'p-pro' : 'p-rookie';
-    const opts      = PLAN_OPTS.map(o =>
-      `<option value="${o.val}" ${o.val === plan ? 'selected' : ''}>${o.label}</option>`
+    const plan     = u.plan || 'rookie';
+    const planCls  = plan === 'elite' ? 'p-elite' : plan === 'pro' ? 'p-pro' : 'p-rookie';
+    const bk       = u.bankroll ? '$' + (+u.bankroll).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '$0.00';
+
+    // Fechas
+    const createdMs  = tsToMs(u.createdAt);
+    const upgradedMs = tsToMs(u.planUpgradedAt);
+    const createdStr  = createdMs  ? new Date(createdMs).toLocaleDateString('es-EC',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+    const upgradedStr = upgradedMs ? new Date(upgradedMs).toLocaleDateString('es-EC',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+
+    // Vencimiento
+    const exp  = expiryInfo(u);
+    const expHtml = `<span class="exp-badge ${exp.cls}">${exp.label}</span>`;
+
+    // Opciones del selector
+    const opts = PLAN_OPTS.map(o =>
+      `<option value="${o.val}" ${o.val === plan ? 'selected':''}>${o.label}</option>`
     ).join('');
-    return `<tr>
+
+    // Mensaje WA prellenado
+    const planLabel = plan === 'elite' ? 'Elite' : plan === 'pro' ? 'Pro' : 'Rookie';
+    const daysLeft  = exp.days !== null ? exp.days : '—';
+    const waMsg = encodeURIComponent(
+      `Hola! Te escribimos desde BankrollPro 👋\n\n` +
+      `Tu suscripción al plan *${planLabel}* ${exp.days < 0 ? 'venció' : `vence en *${daysLeft} días*`}.\n\n` +
+      `Para seguir recibiendo tus pronósticos sin interrupción, renueva ahora. ` +
+      `¿Quieres continuar con tu plan?\n\nCorreo: ${u.email||'—'}`
+    );
+
+    return `<tr id="row-${u.uid}">
       <td><div class="client-email" title="${u.email||'—'}">${u.email||'—'}</div></td>
+      <td>
+        ${u.phone
+          ? `<a class="btn-wa" style="padding:5px 9px;font-size:11px"
+               href="https://wa.me/${u.phone.replace(/\D/g,'')}" target="_blank" rel="noopener">
+               <svg width="11" height="11" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+               ${u.phone}
+             </a>`
+          : '<span style="color:var(--muted);font-size:11px">Sin teléfono</span>'}
+      </td>
       <td>
         <select class="plan-select ${planCls}" id="ps-${u.uid}"
           onchange="window.updateClientPlan('${u.uid}', this)">
@@ -732,21 +906,36 @@ function renderClients(users) {
         </select>
         <span id="sv-${u.uid}"></span>
       </td>
+      <td>${expHtml}</td>
       <td><span class="client-bankroll">${bk}</span></td>
-      <td><span class="client-date">${dateStr}</span></td>
+      <td>
+        <span class="client-date" title="Registro: ${createdStr}">${createdStr}</span>
+        ${u.consentMarketing ? '<br><span style="font-size:10px;color:var(--rookie)">✓ Mkt</span>' : ''}
+      </td>
+      <td><span class="client-date">${upgradedStr}</span></td>
+      <td>
+        ${plan !== 'rookie'
+          ? `<a class="btn-wa" href="https://wa.me/?text=${waMsg}" target="_blank" rel="noopener">
+               <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+               Renovar
+             </a>`
+          : '<span style="color:var(--muted);font-size:12px">—</span>'}
+      </td>
     </tr>`;
   }).join('');
 
   list.innerHTML = `<div class="table-wrap">
     <table class="clients">
-      <thead>
-        <tr>
-          <th>Email</th>
-          <th>Plan activo</th>
-          <th>Bankroll</th>
-          <th>Registro</th>
-        </tr>
-      </thead>
+      <thead><tr>
+        <th>Email</th>
+        <th>Tel / WA</th>
+        <th>Plan</th>
+        <th>Vencimiento</th>
+        <th>Bankroll</th>
+        <th>Registro</th>
+        <th>Último upgrade</th>
+        <th>Acción</th>
+      </tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </div>`;
@@ -754,23 +943,40 @@ function renderClients(users) {
 
 /* ════════════ CAMBIAR PLAN DE CLIENTE ════════════ */
 async function updateClientPlan(uid, selectEl) {
-  const newPlan = selectEl.value;
-  const spinner = document.getElementById('sv-' + uid);
-  // Actualizar color del select inmediatamente
+  const newPlan   = selectEl.value;
+  const spinner   = document.getElementById('sv-' + uid);
   selectEl.className = `plan-select p-${newPlan}`;
-  // Mostrar spinner
   if (spinner) spinner.innerHTML = '<span class="saving-spinner"></span>';
+
+  // Calcular nueva fecha de vencimiento si es plan de pago
+  const now      = new Date();
+  const expireMs = newPlan !== 'rookie' ? now.getTime() + 30*24*60*60*1000 : null;
+
   try {
-    await updateDoc(doc(db, 'users', uid), {
-      plan:      newPlan,
-      updatedAt: serverTimestamp(),
-    });
+    const updatePayload = {
+      plan:           newPlan,
+      updatedAt:      serverTimestamp(),
+    };
+    if (newPlan !== 'rookie') {
+      updatePayload.planUpgradedAt = serverTimestamp();
+      updatePayload.planExpiresAt  = expireMs;  // guardado como número ms
+    } else {
+      // Al bajar a rookie, limpiar fechas de pago
+      updatePayload.planUpgradedAt = null;
+      updatePayload.planExpiresAt  = null;
+    }
+    await updateDoc(doc(db, 'users', uid), updatePayload);
+
+    // Actualizar cache local
+    const idx = allUsersCache.findIndex(u => u.uid === uid);
+    if (idx >= 0) Object.assign(allUsersCache[idx], updatePayload);
+
     if (spinner) {
-      spinner.innerHTML = '<span style="color:var(--rookie);font-size:13px;margin-left:4px">✓</span>';
-      setTimeout(() => { spinner.innerHTML = ''; }, 2500);
+      spinner.innerHTML = '<span style="color:var(--rookie);font-size:13px;margin-left:6px">✓ Guardado</span>';
+      setTimeout(() => { spinner.innerHTML = ''; applyFilter(currentFilter); }, 2000);
     }
   } catch(err) {
-    if (spinner) spinner.innerHTML = '<span style="color:var(--danger);font-size:12px;margin-left:4px">Error</span>';
+    if (spinner) spinner.innerHTML = `<span style="color:var(--danger);font-size:12px;margin-left:6px">Error</span>`;
     alert('No se pudo actualizar el plan: ' + err.message);
   }
 }
@@ -786,6 +992,7 @@ window.deletePick       = deletePick;
 window.switchAdminTab   = switchAdminTab;
 window.loadClients      = loadClients;
 window.updateClientPlan = updateClientPlan;
+window.applyFilter      = applyFilter;
 </script>
 </body>
 </html>

@@ -499,6 +499,23 @@ html{scroll-behavior:smooth}
 .auth-footer-note{text-align:center;font-size:11px;color:var(--muted);
   margin-top:18px;line-height:1.6}
 
+/* CONSENTIMIENTO */
+.consent-box{padding:14px 16px;border-radius:10px;background:rgba(255,255,255,.03);
+  border:1px solid var(--border);margin-bottom:12px;display:none;flex-direction:column;gap:10px}
+.consent-box.show{display:flex}
+.consent-item{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.consent-item input[type=checkbox]{width:16px;height:16px;flex-shrink:0;margin-top:2px;
+  cursor:pointer;accent-color:var(--pro)}
+.consent-text{font-size:12px;color:var(--muted2);line-height:1.55}
+.consent-text a{color:var(--pro);text-decoration:none}
+.consent-text a:hover{text-decoration:underline}
+.consent-required{color:var(--danger);font-weight:700}
+.phone-wrap{position:relative;display:none}
+.phone-wrap.show{display:block}
+.phone-prefix{position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  font-size:14px;color:var(--muted2);font-weight:600;pointer-events:none}
+.phone-inp{padding-left:38px!important}
+
 /* NAV USER INFO */
 .nav-user{display:none;align-items:center;gap:10px;flex-wrap:wrap}
 .nav-user.show{display:flex}
@@ -553,13 +570,49 @@ html{scroll-behavior:smooth}
     </div>
     <div id="auth-error" class="auth-error" style="display:none"></div>
     <div class="auth-input-wrap">
-      <input type="email"    class="inp" id="auth-email"  placeholder="correo@ejemplo.com">
+      <input type="email" class="inp" id="auth-email" placeholder="correo@ejemplo.com">
     </div>
     <div class="auth-input-wrap">
-      <input type="password" class="inp" id="auth-pass"   placeholder="Contraseña (mín. 6 caracteres)">
+      <input type="password" class="inp" id="auth-pass" placeholder="Contraseña (mín. 6 caracteres)">
     </div>
     <div class="auth-input-wrap" id="auth-pass2-wrap" style="display:none">
-      <input type="password" class="inp" id="auth-pass2"  placeholder="Confirmar contraseña">
+      <input type="password" class="inp" id="auth-pass2" placeholder="Confirmar contraseña">
+    </div>
+    <!-- Teléfono WhatsApp — solo en registro, OBLIGATORIO -->
+    <div class="auth-input-wrap phone-wrap" id="phone-wrap">
+      <span class="phone-prefix">📱</span>
+      <input type="tel" class="inp phone-inp" id="auth-phone"
+        placeholder="WhatsApp obligatorio (ej: 0991234567)"
+        maxlength="20">
+    </div>
+    <!-- Consentimientos LOPD — solo en registro, TODOS OBLIGATORIOS -->
+    <div class="consent-box" id="consent-box">
+      <label class="consent-item">
+        <input type="checkbox" id="consent-terms" required>
+        <span class="consent-text">
+          <span class="consent-required">*</span> Acepto los
+          <a href="#" onclick="showTermsModal();return false">Términos y Condiciones</a>
+          y la <a href="#" onclick="showPrivacyModal();return false">Política de Privacidad</a>
+          de BankrollPro. <strong style="color:var(--danger)">Obligatorio.</strong>
+        </span>
+      </label>
+      <label class="consent-item">
+        <input type="checkbox" id="consent-marketing">
+        <span class="consent-text">
+          Autorizo recibir pronósticos, alertas de vencimiento
+          y promociones de BankrollPro por <strong style="color:var(--text)">correo electrónico
+          y WhatsApp</strong>. <em style="color:var(--muted2)">Opcional.</em>
+        </span>
+      </label>
+      <label class="consent-item">
+        <input type="checkbox" id="consent-data" required>
+        <span class="consent-text">
+          <span class="consent-required">*</span> Autorizo el tratamiento de mis datos personales
+          (correo y teléfono) para la gestión de mi suscripción, conforme a la
+          <a href="#" onclick="showPrivacyModal();return false">Política de Privacidad</a>.
+          <strong style="color:var(--danger)">Obligatorio.</strong>
+        </span>
+      </label>
     </div>
     <button class="btn btn-p btn-full" id="auth-btn" onclick="handleAuth()"
       style="height:50px;font-size:15px;margin-top:6px">
@@ -985,11 +1038,14 @@ let authMode = 'login';
 
 function authTab(mode) {
   authMode = mode;
-  document.getElementById('tab-login').classList.toggle('on', mode === 'login');
-  document.getElementById('tab-register').classList.toggle('on', mode === 'register');
-  document.getElementById('auth-pass2-wrap').style.display = mode === 'register' ? 'block' : 'none';
+  const isReg = mode === 'register';
+  document.getElementById('tab-login').classList.toggle('on', !isReg);
+  document.getElementById('tab-register').classList.toggle('on', isReg);
+  document.getElementById('auth-pass2-wrap').style.display = isReg ? 'block' : 'none';
+  document.getElementById('phone-wrap').classList.toggle('show', isReg);
+  document.getElementById('consent-box').classList.toggle('show', isReg);
   document.getElementById('auth-btn').textContent =
-    mode === 'login' ? 'Ingresar a BankrollPro' : 'Crear Cuenta Gratis';
+    isReg ? 'Crear Cuenta Gratis' : 'Ingresar a BankrollPro';
   document.getElementById('auth-error').style.display = 'none';
 }
 
@@ -1002,8 +1058,29 @@ async function handleAuth() {
 
   document.getElementById('auth-error').style.display = 'none';
   if (!email || !pass) { showAuthError('Ingresa tu correo y contraseña.'); return; }
-  if (authMode === 'register' && pass !== pass2) { showAuthError('Las contraseñas no coinciden.'); return; }
+  if (authMode === 'register' && pass !== pass2)  { showAuthError('Las contraseñas no coinciden.'); return; }
   if (authMode === 'register' && pass.length < 6) { showAuthError('La contraseña debe tener al menos 6 caracteres.'); return; }
+
+  // Validaciones adicionales en registro
+  if (authMode === 'register') {
+    const phone    = (document.getElementById('auth-phone').value || '').trim();
+    const termsOk  = document.getElementById('consent-terms').checked;
+    const mktOk    = document.getElementById('consent-marketing').checked;
+    const dataOk   = document.getElementById('consent-data').checked;
+
+    if (!phone) {
+      showAuthError('📱 El número de WhatsApp es obligatorio para registrarte.');
+      return;
+    }
+    if (!termsOk) {
+      showAuthError('⚠️ Debes aceptar los Términos y Condiciones para continuar.');
+      return;
+    }
+    if (!dataOk) {
+      showAuthError('⚠️ Debes autorizar el tratamiento de tus datos para continuar.');
+      return;
+    }
+  }
 
   btn.disabled    = true;
   btn.textContent = authMode === 'login' ? 'Ingresando...' : 'Creando cuenta...';
@@ -1011,25 +1088,35 @@ async function handleAuth() {
   try {
     if (authMode === 'login') {
       await signInWithEmailAndPassword(auth, email, pass);
-      // onAuthStateChanged toma el control — el botón se re-habilita solo
-      // si loadUserData redirige de vuelta al overlay (ver catch en loadUserData)
     } else {
+      const phone          = (document.getElementById('auth-phone').value || '').trim();
+      const consentMkt     = document.getElementById('consent-marketing').checked;
+      const consentData    = document.getElementById('consent-data').checked;
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
-      // ✅ 1. Guardar en localStorage INMEDIATAMENTE (no depende de Firestore)
+
       const initData = {
-        email, plan: null, bankroll: 0, initBankroll: 0,
-        dailyLoss: 0, stopLoss: false, pnlHistory: [], pickStates: {},
-        createdAt: Date.now(), updatedAt: Date.now(),
+        email,
+        phone:              phone || null,
+        plan:               null,
+        bankroll:           0, initBankroll: 0,
+        dailyLoss:          0, stopLoss: false,
+        pnlHistory:         [], pickStates: {},
+        // Consentimientos LOPD
+        consentTerms:       true,           // siempre true si llegó aquí
+        consentMarketing:   consentMkt,
+        consentData:        consentData,
+        consentDate:        Date.now(),      // fecha exacta del consentimiento
+        createdAt:          Date.now(),
+        updatedAt:          Date.now(),
       };
+      // localStorage inmediato
       try { localStorage.setItem(LS_KEY(cred.user.uid), JSON.stringify(initData)); } catch(e) {}
-      // ✅ 2. Intentar Firestore en segundo plano (fire-and-forget)
+      // Firestore en background
       setDoc(doc(db, 'users', cred.user.uid), {
         ...initData, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
-      }).catch(err => console.warn('[BankrollPro] Firestore registro falló (localStorage activo):', err.message));
-      // onAuthStateChanged se dispara automáticamente
+      }).catch(err => console.warn('[BankrollPro] Firestore registro falló:', err.message));
     }
   } catch (err) {
-    // Solo llega aquí si Firebase Auth falla (no Firestore)
     btn.disabled    = false;
     btn.textContent = authMode === 'login' ? 'Ingresar a BankrollPro' : 'Crear Cuenta Gratis';
     showAuthError(parseFirebaseError(err.code));
@@ -1101,16 +1188,28 @@ async function saveUserData() {
     pnlHistory,   pickStates,
     updatedAt:    Date.now(),
   };
-  // ✅ PASO 1 — localStorage: siempre funciona, sin red, sin latencia
+  // ✅ PASO 1 — localStorage
   try { localStorage.setItem(LS_KEY(currentUser.uid), JSON.stringify(data)); } catch(e) {}
-  // ✅ PASO 2 — Firestore: sincronización en la nube (fire-and-forget, no bloquea)
+  // ✅ PASO 2 — Firestore (fire-and-forget)
   setDoc(doc(db, 'users', currentUser.uid), {
     ...data, updatedAt: serverTimestamp(),
   }, { merge: true }).catch(err => {
-    // Silencioso: localStorage ya guardó. Mostrar aviso no-bloqueante en consola.
     console.warn('[BankrollPro] Firestore offline — datos en localStorage:', err.message);
-    showSyncBanner(); // aviso visual suave, no bloquea
+    showSyncBanner();
   });
+}
+
+// Guarda planUpgradedAt en Firestore cuando el usuario activa/cambia plan
+function savePlanUpgrade(plan) {
+  if (!currentUser || !plan || plan === 'rookie') return;
+  const upgradeData = {
+    plan,
+    planUpgradedAt: serverTimestamp(),
+    // Vencimiento = 30 días desde ahora (timestamp en ms para localStorage)
+    planExpiresAt:  Date.now() + 30 * 24 * 60 * 60 * 1000,
+  };
+  setDoc(doc(db, 'users', currentUser.uid), upgradeData, { merge: true })
+    .catch(err => console.warn('[BankrollPro] savePlanUpgrade falló:', err.message));
 }
 
 /* ══════════════════════════════════════════════
@@ -1152,6 +1251,8 @@ async function loadUserData(uid) {
         if (!byNum && byStr) pickStates[p.id] = byStr;
         if (!pickStates[p.id]) pickStates[p.id] = {stake: p.stake, status: 'pending'};
       });
+      // ⏰ Verificar auto-downgrade si el plan venció hace +2 días
+      checkAutoDowngrade(data);
       buildDashboard();
       hideAuthOverlay();
       showView('dashboard');
@@ -1282,8 +1383,9 @@ function startDashboard() {
   pickStates = {};
   PICKS.forEach(p => { pickStates[p.id] = {stake: p.stake, status: 'pending'}; });
   currentTab = 'picks';
-  // 💾 Persistir en Firestore
+  // 💾 Persistir datos + registrar fecha de upgrade si es plan de pago
   saveUserData();
+  savePlanUpgrade(currentPlan);
   buildDashboard();
   showView('dashboard');
 }
@@ -1800,6 +1902,78 @@ window.addEventListener('resize', () => {
   if (currentTab==='chart' && currentPlan && currentPlan!=='rookie') drawChart();
 });
 
+/* ═══════════ AUTO-DOWNGRADE: baja a Rookie si venció hace +2 días ═══════════ */
+function checkAutoDowngrade(userData) {
+  if (!userData || !userData.plan || userData.plan === 'rookie') return;
+  const expRaw = userData.planExpiresAt;
+  const expMs  = expRaw?.seconds ? expRaw.seconds * 1000 : (typeof expRaw === 'number' ? expRaw : null);
+  if (!expMs) return;
+  const daysExpired = Math.floor((Date.now() - expMs) / 86400000);
+  if (daysExpired >= 2) {
+    console.log('[BankrollPro] Plan vencido hace', daysExpired, 'días → downgrade automático a Rookie');
+    currentPlan = 'rookie';
+    setDoc(doc(db, 'users', currentUser.uid), { plan:'rookie', updatedAt:serverTimestamp() }, {merge:true})
+      .catch(()=>{});
+    try {
+      const ls = JSON.parse(localStorage.getItem(LS_KEY(currentUser.uid))||'{}');
+      ls.plan = 'rookie';
+      localStorage.setItem(LS_KEY(currentUser.uid), JSON.stringify(ls));
+    } catch(e) {}
+  }
+}
+
+/* ═══════════ MODALES LEGALES ═══════════ */
+function showTermsModal()   { showLegalModal('terms');   }
+function showPrivacyModal() { showLegalModal('privacy'); }
+
+function showLegalModal(type) {
+  const isTerms = type === 'terms';
+  const title   = isTerms ? '📋 Términos y Condiciones' : '🔒 Política de Privacidad';
+  const content = isTerms ? `
+    <p><b>1. Objeto del servicio.</b> BankrollPro es una plataforma de información y pronósticos deportivos operada por JC Tech Partners. Los pronósticos son orientativos y no garantizan resultados económicos.</p>
+    <p><b>2. Mayoría de edad.</b> Al registrarte confirmas tener 18 años o más y que las apuestas deportivas son legales en tu país de residencia.</p>
+    <p><b>3. Responsabilidad.</b> JC Tech Partners no se responsabiliza por pérdidas derivadas del uso de los pronósticos. El usuario asume sus propias decisiones financieras.</p>
+    <p><b>4. Suscripciones.</b> Los planes Pro y Elite tienen vigencia de 30 días desde su activación. La renovación no es automática. Al vencer el plan, el acceso regresa a Rookie.</p>
+    <p><b>5. Cancelación.</b> El usuario puede cancelar contactando por WhatsApp. No se emiten reembolsos por períodos parciales.</p>
+    <p><b>6. Modificaciones.</b> JC Tech Partners puede modificar estos términos notificando con 7 días de anticipación.</p>
+  ` : `
+    <p><b>1. Responsable.</b> JC Tech Partners · jctechpartners@gmail.com · <a href="https://wa.me/593995322281" style="color:var(--pro)">WhatsApp</a></p>
+    <p><b>2. Datos recopilados.</b> Correo electrónico, número de WhatsApp (opcional), datos de uso y bankroll simulado.</p>
+    <p><b>3. Finalidades.</b><br>
+      — Gestionar tu cuenta y suscripción.<br>
+      — Enviarte pronósticos y alertas del servicio.<br>
+      — Si aceptaste marketing: enviarte promociones por correo y WhatsApp.<br>
+      — Mejorar la plataforma mediante análisis anónimo de uso.</p>
+    <p><b>4. Base legal.</b> Ejecución contractual (art. 6.1.b RGPD). Para comunicaciones de marketing: consentimiento expreso otorgado al registrarse.</p>
+    <p><b>5. Tus derechos.</b> Puedes solicitar acceso, rectificación, eliminación u oposición escribiéndonos por WhatsApp. Respuesta en máximo 15 días hábiles.</p>
+    <p><b>6. Conservación.</b> Los datos se conservan mientras la cuenta esté activa. Al eliminarla, se borran en 30 días.</p>
+    <p><b>7. Compartición.</b> No vendemos ni cedemos datos a terceros, salvo obligación legal.</p>
+  `;
+  const prev = document.getElementById('legal-modal-ov');
+  if (prev) prev.remove();
+  const ov = document.createElement('div');
+  ov.id = 'legal-modal-ov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:30000;display:flex;align-items:center;'
+    + 'justify-content:center;padding:20px;background:rgba(6,16,31,.93);backdrop-filter:blur(8px)';
+  ov.innerHTML = `
+    <div style="background:#0c1d35;border:1px solid rgba(255,255,255,.15);border-radius:20px;
+      padding:32px;max-width:540px;width:100%;max-height:80vh;display:flex;flex-direction:column;
+      box-shadow:0 20px 60px rgba(0,0,0,.7)">
+      <div style="font-size:18px;font-weight:800;margin-bottom:18px">${title}</div>
+      <div style="font-size:13px;color:var(--muted2);line-height:1.85;
+        overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px;
+        padding-right:4px">${content}</div>
+      <div style="margin-top:22px;text-align:right;flex-shrink:0">
+        <button type="button" class="btn btn-p btn-sm"
+          onclick="document.getElementById('legal-modal-ov').remove()">
+          Entendido ✓
+        </button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+}
+
 /* ══════════════════════════════════════════════
    🌐 EXPOSE FUNCTIONS TO WINDOW
    Necesario porque el script es type="module" y
@@ -1818,6 +1992,8 @@ window.switchTab       = switchTab;
 window.authTab         = authTab;
 window.handleAuth      = handleAuth;
 window.handleLogout    = handleLogout;
+window.showTermsModal  = showTermsModal;
+window.showPrivacyModal = showPrivacyModal;
 </script>
 </body>
 </html>
