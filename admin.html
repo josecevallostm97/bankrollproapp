@@ -241,18 +241,18 @@ select.inp{cursor:pointer}
           <div class="form-group" style="grid-column:1/-1">
             <label class="form-label">Deporte</label>
             <div class="sport-btns" id="sport-btns">
-              <button class="sport-btn sel" data-sport="⚽" onclick="window.setSport('⚽',this)">⚽ Fútbol</button>
-              <button class="sport-btn" data-sport="🏀" onclick="window.setSport('🏀',this)">🏀 Básquet</button>
-              <button class="sport-btn" data-sport="🏈" onclick="window.setSport('🏈',this)">🏈 Fútbol Am.</button>
-              <button class="sport-btn" data-sport="⚾" onclick="window.setSport('⚾',this)">⚾ Béisbol</button>
-              <button class="sport-btn" data-sport="🎾" onclick="window.setSport('🎾',this)">🎾 Tenis</button>
-              <button class="sport-btn" data-sport="🏐" onclick="window.setSport('🏐',this)">🏐 Vóley</button>
-              <button class="sport-btn" data-sport="🏒" onclick="window.setSport('🏒',this)">🏒 Hockey</button>
-              <button class="sport-btn" data-sport="🥊" onclick="window.setSport('🥊',this)">🥊 Boxeo/MMA</button>
-              <button class="sport-btn" data-sport="🏉" onclick="window.setSport('🏉',this)">🏉 Rugby</button>
-              <button class="sport-btn" data-sport="🏊" onclick="window.setSport('🏊',this)">🏊 Natación</button>
-              <button class="sport-btn" data-sport="🏋️" onclick="window.setSport('🏋️',this)">🏋️ Pesas</button>
-              <button class="sport-btn" data-sport="🎱" onclick="window.setSport('🎱',this)">🎱 Billar/eSports</button>
+              <button type="button" class="sport-btn sel" data-sport="⚽" onclick="window.setSport('⚽',this)">⚽ Fútbol</button>
+              <button type="button" class="sport-btn" data-sport="🏀" onclick="window.setSport('🏀',this)">🏀 Básquet</button>
+              <button type="button" class="sport-btn" data-sport="🏈" onclick="window.setSport('🏈',this)">🏈 Fútbol Am.</button>
+              <button type="button" class="sport-btn" data-sport="⚾" onclick="window.setSport('⚾',this)">⚾ Béisbol</button>
+              <button type="button" class="sport-btn" data-sport="🎾" onclick="window.setSport('🎾',this)">🎾 Tenis</button>
+              <button type="button" class="sport-btn" data-sport="🏐" onclick="window.setSport('🏐',this)">🏐 Vóley</button>
+              <button type="button" class="sport-btn" data-sport="🏒" onclick="window.setSport('🏒',this)">🏒 Hockey</button>
+              <button type="button" class="sport-btn" data-sport="🥊" onclick="window.setSport('🥊',this)">🥊 Boxeo/MMA</button>
+              <button type="button" class="sport-btn" data-sport="🏉" onclick="window.setSport('🏉',this)">🏉 Rugby</button>
+              <button type="button" class="sport-btn" data-sport="🏊" onclick="window.setSport('🏊',this)">🏊 Natación</button>
+              <button type="button" class="sport-btn" data-sport="🏋️" onclick="window.setSport('🏋️',this)">🏋️ Pesas</button>
+              <button type="button" class="sport-btn" data-sport="🎱" onclick="window.setSport('🎱',this)">🎱 Billar/eSports</button>
             </div>
             <input type="hidden" id="f-sport" value="⚽">
           </div>
@@ -305,9 +305,9 @@ select.inp{cursor:pointer}
         <div class="form-group" style="margin-bottom:20px">
           <label class="form-label" style="margin-bottom:8px">¿Quién puede ver este pick? *</label>
           <div class="tier-btns" id="tier-btns">
-            <button class="tier-btn t1" data-tier="1" onclick="window.setTier(1)">🌱 Rookie, Pro y Elite</button>
-            <button class="tier-btn" data-tier="2" onclick="window.setTier(2)">⚡ Solo Pro y Elite</button>
-            <button class="tier-btn" data-tier="3" onclick="window.setTier(3)">👑 Solo Elite</button>
+            <button type="button" class="tier-btn t1" data-tier="1" onclick="window.setTier(1)">🌱 Rookie, Pro y Elite</button>
+            <button type="button" class="tier-btn" data-tier="2" onclick="window.setTier(2)">⚡ Solo Pro y Elite</button>
+            <button type="button" class="tier-btn" data-tier="3" onclick="window.setTier(3)">👑 Solo Elite</button>
           </div>
         </div>
 
@@ -323,7 +323,7 @@ select.inp{cursor:pointer}
       <div class="card au">
         <div class="card-title">
           <div class="card-title-left"><span style="font-size:20px">📋</span> Picks activos</div>
-          <button class="btn btn-ghost btn-xs" onclick="window.loadPicks()">🔄 Actualizar</button>
+          <button type="button" class="btn btn-ghost btn-xs" onclick="window.loadPicks()">🔄 Actualizar</button>
         </div>
         <div id="picks-list">
           <div class="loading-block">
