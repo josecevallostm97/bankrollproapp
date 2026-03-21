@@ -365,11 +365,9 @@ onAuthStateChanged(auth, async user => {
 
   if (user) {
     if (user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-      // 🚫 Usuario autenticado pero NO es admin
       await signOut(auth);
       showAuthErr('🚫 Acceso Denegado. Solo los administradores pueden usar este panel.');
-      document.getElementById('auth-form').style.display = 'block';
-      document.getElementById('auth-overlay').style.display = 'flex';
+      showLoginForm();
       document.getElementById('app').style.display = 'none';
       return;
     }
@@ -379,11 +377,22 @@ onAuthStateChanged(auth, async user => {
     document.getElementById('nav-email').textContent = user.email;
     loadPicks();
   } else {
-    document.getElementById('auth-form').style.display = 'block';
-    document.getElementById('auth-overlay').style.display = 'flex';
+    showLoginForm();
     document.getElementById('app').style.display = 'none';
   }
 });
+
+function showLoginForm() {
+  // Resetea todo al estado inicial limpio
+  document.getElementById('auth-overlay').style.display = 'flex';
+  document.getElementById('auth-form').style.display    = 'block';
+  const btn = document.getElementById('login-btn');
+  btn.disabled    = false;
+  btn.textContent = 'Ingresar al Panel';
+  document.getElementById('a-email').value = '';
+  document.getElementById('a-pass').value  = '';
+  hideAuthErr();
+}
 
 /* ════════════ LOGIN ════════════ */
 async function doLogin() {
