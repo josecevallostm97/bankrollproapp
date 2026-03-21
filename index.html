@@ -805,14 +805,14 @@ html{scroll-behavior:smooth}
     box-shadow:0 8px 32px rgba(0,0,0,.5);padding:14px 16px;
     align-items:center;gap:12px;animation:fadeUp .35s ease both">
     <div style="flex:1">
-      <div style="font-size:13px;font-weight:800;color:#fff;margin-bottom:2px">
+      <div class="pwa-banner-title" style="font-size:13px;font-weight:800;color:#fff;margin-bottom:2px">
         📲 Instala DataGoal gratis
       </div>
-      <div style="font-size:11px;color:rgba(255,255,255,.65)">
+      <div class="pwa-banner-sub" style="font-size:11px;color:rgba(255,255,255,.65)">
         Accede más rápido · funciona sin internet
       </div>
     </div>
-    <button onclick="window.installPWA()"
+    <button class="pwa-banner-btn" onclick="window.installPWA()"
       style="background:linear-gradient(135deg,#1a73db,#4d9fff);color:#fff;border:none;
         border-radius:10px;padding:10px 16px;font-family:inherit;font-size:13px;
         font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0">
@@ -2700,33 +2700,50 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// iOS: mostrar banner con instrucciones si no hay prompt nativo
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-const isInStandaloneMode = window.matchMedia('(display-mode: standalone)').matches
-  || window.navigator.standalone;
+const isIOS            = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isAndroid        = /android/i.test(navigator.userAgent);
+const isMobile         = isIOS || isAndroid;
+const isInstalled      = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
 
-if (isIOS && !isInStandaloneMode) {
-  window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-      const banner = document.getElementById('pwa-install-banner');
-      if (banner) {
-        // Cambiar texto para iOS
-        const title = banner.querySelector('div > div:first-child');
-        const sub   = banner.querySelector('div > div:last-child');
-        const btn   = banner.querySelector('button:first-of-type');
-        if (title) title.textContent = '📲 Instala DataGoal en iPhone';
-        if (sub)   sub.textContent   = 'Safari → Compartir ↑ → "Añadir a pantalla de inicio"';
-        if (btn) {
-          btn.textContent = 'Ver instrucciones';
-          btn.onclick = () => {
-            alert('Para instalar DataGoal en iPhone:\n\n1. Abre esta página en Safari\n2. Toca el botón Compartir ↑ (abajo en la pantalla)\n3. Selecciona "Añadir a pantalla de inicio"\n4. Toca "Agregar"');
-          };
-        }
-        banner.style.display = 'flex';
-      }
-    }, 2500);
-  });
+// Mostrar banner en móvil si NO está ya instalada
+function showInstallBanner() {
+  if (isInstalled) return; // ya instalada, no mostrar
+  const banner = document.getElementById('pwa-install-banner');
+  if (!banner) return;
+  if (isIOS) {
+    // iOS: instrucciones de Safari
+    banner.querySelector('.pwa-banner-title').textContent = '📲 Instala DataGoal en iPhone';
+    banner.querySelector('.pwa-banner-sub').textContent   = 'Safari → Compartir ↑ → "Añadir a pantalla de inicio"';
+    banner.querySelector('.pwa-banner-btn').textContent   = 'Ver cómo →';
+    banner.querySelector('.pwa-banner-btn').onclick = () =>
+      alert('Para instalar en iPhone:\n\n1. Abre en Safari\n2. Toca Compartir ↑\n3. "Añadir a pantalla de inicio"\n4. Toca Agregar');
+  }
+  banner.style.display = 'flex';
 }
+
+// Android: capturar el prompt nativo
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  // Actualizar botón para usar prompt nativo
+  const btn = document.querySelector('.pwa-banner-btn');
+  if (btn) { btn.textContent = 'Instalar ↓'; btn.onclick = () => window.installPWA(); }
+  showInstallBanner();
+});
+
+// Mostrar banner en móvil después de 2s aunque no haya prompt (iOS o Chrome ya lo mostró antes)
+if (isMobile && !isInstalled) {
+  window.addEventListener('DOMContentLoaded', () => setTimeout(showInstallBanner, 2000));
+}
+
+window.addEventListener('appinstalled', () => {
+  const installBanner = document.getElementById('pwa-install-banner');
+  if (installBanner) installBanner.style.display = 'none';
+  const okBanner = document.getElementById('pwa-installed-banner');
+  if (okBanner) { okBanner.style.display = 'flex'; setTimeout(() => { okBanner.style.display = 'none'; }, 6000); }
+  ['btn-install-pwa','btn-install-pwa-dash'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = 'none'; });
+  deferredInstallPrompt = null;
+});
 
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
